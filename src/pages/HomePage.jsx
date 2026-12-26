@@ -22,8 +22,8 @@ const MILESTONE_MODULES = [
   },
   {
     name: 'HCI Evaluation Lab, Telemetry & CSV Export',
-    statusLabel: 'Planned (M5)',
-    tone: 'planned',
+    statusLabel: 'Implemented (M5)',
+    tone: 'ready',
     detail: 'Counterbalanced session runner, Raw NASA-TLX & SUS questionnaires, Recharts comparisons, formula-safe CSV.'
   }
 ];

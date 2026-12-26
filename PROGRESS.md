@@ -2,9 +2,9 @@
 
 ## Current Status
 
-- **Active Phase:** Milestone 4 — Interruption Simulator & Context Recovery Engine (Implemented on `feat/milestone-4-context-recovery`; Awaiting Independent Review)
-- **Application Code:** React 19 + Vite 6 + shared `TaskWorkspace` + `TrialRunner` (Mode A/B), `capsuleEngine`, `changeEngine`, `trialEngine`, `InterruptionOverlay`, `ContextRecoveryPanel`, Vitest 5 (**29/29 passing**), `0` npm vulnerabilities
-- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (`main` stable at `3c46c25`; M4 on branch `feat/milestone-4-context-recovery`)
+- **Active Phase:** Milestone 5 — HCI Evaluation Lab, Questionnaires, Analytics & CSV Export (Implemented on `feat/milestone-5-evaluation-lab`; Awaiting Review)
+- **Application Code:** React 19 + Vite 6 + Recharts + full Evaluation Lab, SUS & Raw NASA-TLX, 4-order counterbalancing, formula-safe CSV, Vitest 5 (**40/40 passing**), `0` npm vulnerabilities
+- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (`main` stable at `5b1e394`; M5 on branch `feat/milestone-5-evaluation-lab`)
 
 ## Phase Tracker
 
@@ -99,4 +99,14 @@
 - **Known limitations:** Interactive screenshots of mid/post-interruption states and `375px` DevTools remain `NOT VERIFIED`; SUS/TLX, Recharts charts, and CSV export deferred to M5.
 - **Audit findings:** Recorded in `docs/audits/05_MILESTONE_4_CONTEXT_RECOVERY_AUDIT.md`.
 - **Git commit hash:** Recorded on `feat/milestone-4-context-recovery` (do not merge into `main` until reviewed).
-- **GitHub synchronization status:** Pushed to `origin/feat/milestone-4-context-recovery`.
+- **GitHub synchronization status:** Pushed to `origin/feat/milestone-4-context-recovery`, merged into `main` (`5b1e394`).
+
+### Milestone 5 — HCI Evaluation Laboratory, Questionnaires, Analytics & CSV Export (2026-12-26) — **IN REVIEW (`feat/milestone-5-evaluation-lab`)**
+
+- **Implementation summary:** Installed approved `recharts` dependency; implemented `studyEngine.js` (4-order counterbalancing, duplicate prevention, paired matching, conservative descriptive stats, Demo/Pilot/Formal separation), `scoring.js` (standard 10-item SUS & 6-dimension Raw NASA-TLX with zero midpoint defaults), `csvExport.js` (RFC 4180 + formula-injection neutralization incl. leading whitespace/control chars), `QuestionnaireForm.jsx`, full `LabPage.jsx` dashboard (Recharts + accessible tables + honest empty state + confirmation-protected delete), and `TrialRunner` session persistence.
+- **Files changed:** See `docs/audits/06_MILESTONE_5_EVALUATION_LAB_AUDIT.md`.
+- **Test results:** ESLint `PASS` (0 errors/warnings), Vitest `v5.1.2` `PASS` (`11` suites, **`40 passed / 40`** in `2.44s`), Vite build `PASS` (`671` modules), full `npm audit` `PASS` (`0` vulnerabilities).
+- **Known limitations:** `M5-001` (Recharts bundle size informational notice), `M5-002` (derive `postInterruptionConstraintErrors` & `unnecessaryInteractions` from `events[]` in M6 polish), interactive `375px` DevTools `NOT VERIFIED`.
+- **Audit findings:** Recorded in `docs/audits/06_MILESTONE_5_EVALUATION_LAB_AUDIT.md`.
+- **Git commit hash:** Recorded on `feat/milestone-5-evaluation-lab`.
+- **GitHub synchronization status:** Pushed to `origin/feat/milestone-5-evaluation-lab`.

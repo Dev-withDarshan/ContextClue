@@ -28,6 +28,8 @@ describe('TrialRunner Mode A vs Mode B interruption & recovery', () => {
 
   it('Mode A preserves values, mutates cap 220->180, and shows NO recovery panel', () => {
     render(<TrialRunner minInterruptionSec={0} />);
+    fireEvent.click(screen.getByLabelText(/Formal Study/i));
+    fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: 'Start Session' }));
 
     // Manual demo button must NOT appear in non-demo session

@@ -69,6 +69,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Added unit & integration tests `src/test/m4Engines.test.js` and `src/test/TrialRunner.test.jsx` (`29/29` total passing).
 - Added `docs/audits/05_MILESTONE_4_CONTEXT_RECOVERY_AUDIT.md` and Milestone 4 screenshots in `docs/screenshots/`.
 
+### Added (Milestone 5 — `feat/milestone-5-evaluation-lab`)
+
+- Installed approved `recharts` dependency (`0` npm vulnerabilities).
+- Implemented `src/engine/studyEngine.js`, `src/engine/scoring.js`, and `src/engine/csvExport.js` (RFC 4180 + formula-injection protection incl. leading whitespace & control chars).
+- Extended `src/state/storage.js` with validated Evaluation Lab session persistence (`loadEvaluationSessions`, `saveEvaluationSession`, `deleteEvaluationSession`, `clearAllEvaluationSessions`).
+- Implemented `src/components/evaluation/QuestionnaireForm.jsx`, upgraded `src/pages/LabPage.jsx` with Recharts comparisons + accessible tables + session filters + honest empty state, and wired `TrialRunner.jsx` for Demo/Pilot/Formal session setup, consent, and completion persistence.
+- Added `scoring.test.js`, `csvExport.test.js`, `studyEngine.test.js`, and `EvaluationLab.test.jsx` (`40/40` total passing).
+- Added `docs/audits/06_MILESTONE_5_EVALUATION_LAB_AUDIT.md`.
+
 ### Removed
 
 - None.

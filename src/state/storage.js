@@ -6,6 +6,7 @@
 
 import { SCENARIOS } from '../data/scenarios.js';
 import { validateAllSteps } from '../engine/validation.js';
+import { validateSessionRecord } from '../engine/studyEngine.js';
 
 export const STORAGE_SCHEMA_VERSION = 1;
 
@@ -206,4 +207,40 @@ export function markDraftLoadSeen(scenarioId) {
 
 export function resetSeenDraftLoads() {
   seenDraftLoads.clear();
+}
+
+export function loadEvaluationSessions() {
+  const res = readStoredJson(STORAGE_KEYS.SESSIONS, [], (payload) => {
+    if (!Array.isArray(payload)) {
+      return { valid: false, reason: 'invalid_shape' };
+    }
+    const allValid = payload.every((item) => validateSessionRecord(item).valid);
+    return { valid: allValid, reason: allValid ? 'ok' : 'invalid_session_record' };
+  });
+  return res;
+}
+
+export function saveEvaluationSession(record) {
+  const check = validateSessionRecord(record);
+  if (!check.valid) {
+    return { ok: false, reason: check.reason };
+  }
+  const loaded = loadEvaluationSessions();
+  const current = Array.isArray(loaded.value) ? loaded.value : [];
+  if (current.some((s) => s.sessionId === record.sessionId)) {
+    return { ok: false, reason: 'duplicate_session_id' };
+  }
+  const next = [...current, { ...record, schemaVersion: STORAGE_SCHEMA_VERSION }];
+  return writeStoredJson(STORAGE_KEYS.SESSIONS, next);
+}
+
+export function deleteEvaluationSession(sessionId) {
+  const loaded = loadEvaluationSessions();
+  const current = Array.isArray(loaded.value) ? loaded.value : [];
+  const next = current.filter((s) => s.sessionId !== sessionId);
+  return writeStoredJson(STORAGE_KEYS.SESSIONS, next);
+}
+
+export function clearAllEvaluationSessions() {
+  return removeStoredKey(STORAGE_KEYS.SESSIONS);
 }

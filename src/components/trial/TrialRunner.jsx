@@ -9,19 +9,28 @@ import {
   detectEnvironmentChanges,
   EVENT_TYPES,
   getMonotonicMs,
+  getOrderForParticipant,
+  hasDuplicateTrial,
   isTaskProgressEvent,
+  isValidParticipantId,
+  normalizeParticipantId,
+  PROTOCOL_VERSION,
+  SESSION_TYPES,
   TRIAL_STATES,
   transitionTrialState
 } from '../../engine/index.js';
 import {
+  loadEvaluationSessions,
   readStoredJson,
   removeStoredKey,
+  saveEvaluationSession,
   STORAGE_KEYS,
   STORAGE_SCHEMA_VERSION,
   writeStoredJson
 } from '../../state/storage.js';
 import { Button } from '../common/Button.jsx';
 import { NoticeBanner } from '../common/NoticeBanner.jsx';
+import { QuestionnaireForm } from '../evaluation/QuestionnaireForm.jsx';
 import { InterruptionOverlay } from '../interruption/InterruptionOverlay.jsx';
 import { ContextRecoveryPanel } from '../recovery/ContextRecoveryPanel.jsx';
 import { TaskWorkspace } from '../task/TaskWorkspace.jsx';
@@ -46,14 +55,17 @@ function readSavedActiveTrial() {
 }
 
 export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC }) {
+  const [setupParticipantId, setSetupParticipantId] = useState('P01');
+  const [setupSessionType, setSetupSessionType] = useState(SESSION_TYPES.DEMO);
+  const [setupConsent, setSetupConsent] = useState(false);
   const [setupMode, setSetupMode] = useState('A');
   const [setupScenarioId, setSetupScenarioId] = useState('S1');
-  const [setupIsDemo, setSetupIsDemo] = useState(false);
+  const [setupError, setSetupError] = useState('');
+  const [savedNotice, setSavedNotice] = useState('');
 
   const [trial, setTrial] = useState(() => {
     const saved = readSavedActiveTrial();
     if (!saved) return null;
-    // Flag reloaded in-progress trials honestly instead of inventing or restarting timings
     const inFlight =
       saved.state === TRIAL_STATES.ACTIVE ||
       saved.state === TRIAL_STATES.INTERRUPTED ||
@@ -91,11 +103,8 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC 
         }
   );
 
-  // Persist active trial (including liveEnv & capsule) whenever trial state changes
   useEffect(() => {
-    if (!trial) {
-      return;
-    }
+    if (!trial) return;
     writeStoredJson(STORAGE_KEYS.ACTIVE_SESSION, {
       schemaVersion: STORAGE_SCHEMA_VERSION,
       ...trial,
@@ -138,9 +147,38 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC 
     return evt;
   }, []);
 
+  const suggestedOrder = getOrderForParticipant(setupParticipantId);
+
   const startTrial = () => {
+    const pid = normalizeParticipantId(setupParticipantId);
+    if (!isValidParticipantId(pid)) {
+      setSetupError('Enter a valid anonymous participant ID (2–16 letters, numbers, - or _). Do not use real names.');
+      return;
+    }
+    if (setupSessionType !== SESSION_TYPES.DEMO && !setupConsent) {
+      setSetupError('Participant informed consent must be confirmed before starting a pilot or formal session.');
+      return;
+    }
+
+    const existing = loadEvaluationSessions().value || [];
+    if (
+      hasDuplicateTrial(existing, {
+        participantId: pid,
+        sessionType: setupSessionType,
+        mode: setupMode,
+        scenarioId: setupScenarioId
+      })
+    ) {
+      setSetupError(
+        `A non-abandoned ${setupSessionType} session already exists for ${pid} (Mode ${setupMode}, ${setupScenarioId}).`
+      );
+      return;
+    }
+
+    setSetupError('');
+    setSavedNotice('');
     const scenario = SCENARIOS[setupScenarioId];
-    const trialId = `trial_${Date.now().toString(36)}`;
+    const trialId = `trial_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     interruptionTriggeredRef.current = false;
     mutationAppliedRef.current = false;
     latestDraftRef.current = null;
@@ -164,9 +202,14 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC 
     setFocusRequest(null);
     setTrial({
       trialId,
+      participantId: pid,
+      sessionType: setupSessionType,
+      protocolVersion: PROTOCOL_VERSION,
+      counterbalanceOrder: suggestedOrder.order,
+      consentGiven: setupConsent || setupSessionType === SESSION_TYPES.DEMO,
       mode: setupMode,
       scenarioId: scenario.id,
-      isDemo: setupIsDemo,
+      isDemo: setupSessionType === SESSION_TYPES.DEMO,
       state: TRIAL_STATES.ACTIVE,
       preEnv: { ...scenario.initialEnv },
       liveEnv: { ...scenario.initialEnv },
@@ -183,7 +226,8 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC 
       reloadedNotice: false,
       draftSnapshot: null,
       lastFieldId: null,
-      events: [startEvt]
+      events: [startEvt],
+      questionnaireSaved: false
     });
   };
 
@@ -202,7 +246,6 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC 
       const snap = latestDraftRef.current || { stepIndex: 0, values: {} };
       const fieldId = sourceFieldId || lastFieldIdRef.current;
 
-      // Capture immutable Context Capsule in Mode B (zero extra participant effort)
       const capsule =
         trial.mode === 'B'
           ? createContextCapsule({
@@ -215,7 +258,6 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC 
             })
           : null;
 
-      // Apply environment mutation EXACTLY ONCE identically in BOTH Mode A and Mode B
       const { nextEnv, mutated } = applyEnvironmentMutation(
         scenario,
         trial.liveEnv,
@@ -354,6 +396,56 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC 
     });
   }, []);
 
+  const persistFinalSession = (questionnaire) => {
+    if (!trial) return;
+    const events = trial.events || [];
+    const validationErrors = events.filter((e) => e.type === EVENT_TYPES.VALIDATION_ERROR).length;
+    const t = trial.computedTimings || {};
+
+    const record = {
+      sessionId: trial.trialId,
+      participantId: trial.participantId || 'DEMO',
+      sessionType: trial.sessionType || (trial.isDemo ? SESSION_TYPES.DEMO : SESSION_TYPES.FORMAL),
+      protocolVersion: trial.protocolVersion || PROTOCOL_VERSION,
+      counterbalanceOrder: trial.counterbalanceOrder ?? null,
+      mode: trial.mode,
+      scenarioId: trial.scenarioId,
+      status: trial.state === TRIAL_STATES.COMPLETED ? 'completed' : 'abandoned',
+      timingInvalidated: Boolean(trial.timingInvalidated || t.timingInvalidated),
+      refreshCount: trial.reloadedNotice ? 1 : 0,
+      exclusionReason: trial.timingInvalidated ? 'page_reload_during_trial' : '',
+      startedAt: trial.startedAt,
+      interruptedAt: trial.interruptedAt,
+      resumedAt: trial.resumedAt,
+      completedAt: trial.completedAt,
+      telemetry: {
+        resumptionLagMs: t.resumptionLagMs ?? null,
+        recoveryNavTimeMs: t.recoveryNavTimeMs ?? null,
+        activeTaskTimeMs: t.activeTaskTimeMs ?? null,
+        interruptionDurationMs: t.interruptionDurationMs ?? null,
+        validationErrors,
+        postInterruptionConstraintErrors: 0,
+        unnecessaryInteractions: 0
+      },
+      questionnaire,
+      events
+    };
+
+    const res = saveEvaluationSession(record);
+    removeStoredKey(STORAGE_KEYS.ACTIVE_SESSION);
+    setShowRecoveryPanel(false);
+    setFocusRequest(null);
+    setTrial(null);
+    latestDraftRef.current = null;
+    interruptionTriggeredRef.current = false;
+    mutationAppliedRef.current = false;
+    setSavedNotice(
+      res.ok
+        ? `Session ${record.participantId} (Mode ${record.mode}, ${record.scenarioId}) saved locally.`
+        : `Session finished, but could not save to Evaluation Lab (${res.reason}).`
+    );
+  };
+
   const handleEndTrial = () => {
     removeStoredKey(STORAGE_KEYS.ACTIVE_SESSION);
     setShowRecoveryPanel(false);
@@ -372,12 +464,66 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC 
     return (
       <section className="panel stack-lg" aria-labelledby="trial-setup-heading">
         <div className="stack-sm">
-          <p className="page-eyebrow">Controlled Task Runner</p>
+          <p className="page-eyebrow">Controlled Task Runner · Protocol v{PROTOCOL_VERSION}</p>
           <h2 id="trial-setup-heading">Start a Guided Session</h2>
           <p className="muted">
-            Select a scenario and session configuration below. Mode and scenario are locked while a
-            session is active, and practice drafts remain completely separate.
+            Configure an anonymous session below. Mode and scenario are locked while a session is
+            active, and demo/pilot records remain separated from formal study analytics.
           </p>
+        </div>
+
+        {savedNotice ? (
+          <NoticeBanner title="Session recorded">{savedNotice}</NoticeBanner>
+        ) : null}
+
+        {setupError ? (
+          <NoticeBanner title="Check session setup" tone="warning">
+            {setupError}
+          </NoticeBanner>
+        ) : null}
+
+        <div className="grid-two">
+          <div className="field-group">
+            <label className="field-label" htmlFor="participant-id">
+              Anonymous Participant ID *
+            </label>
+            <input
+              id="participant-id"
+              type="text"
+              className="field-control"
+              value={setupParticipantId}
+              placeholder="e.g., P01"
+              onChange={(e) => setSetupParticipantId(e.target.value)}
+            />
+            <p className="field-help">
+              Suggested rotation: <strong>{suggestedOrder.label}</strong> (
+              Mode {suggestedOrder.trials[0].mode}/{suggestedOrder.trials[0].scenarioId} → Mode{' '}
+              {suggestedOrder.trials[1].mode}/{suggestedOrder.trials[1].scenarioId}). Do not enter
+              real names or roll numbers.
+            </p>
+          </div>
+
+          <fieldset className="lookup-fieldset">
+            <legend className="field-label">Session Type</legend>
+            <div className="lookup-options">
+              {[
+                { id: SESSION_TYPES.DEMO, label: 'Demonstration (manual trigger enabled)' },
+                { id: SESSION_TYPES.PILOT, label: 'Pilot Study (excluded from formal stats)' },
+                { id: SESSION_TYPES.FORMAL, label: 'Formal Study (counterbalanced evaluation)' }
+              ].map((st) => (
+                <label key={st.id} className="checkbox-label">
+                  <input
+                    type="radio"
+                    name="session-type"
+                    value={st.id}
+                    checked={setupSessionType === st.id}
+                    onChange={() => setSetupSessionType(st.id)}
+                  />
+                  <span>{st.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
 
         <div className="grid-two">
@@ -426,17 +572,19 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC 
           </fieldset>
         </div>
 
-        <label className="checkbox-label">
-          <input
-            type="checkbox"
-            checked={setupIsDemo}
-            onChange={(e) => setSetupIsDemo(e.target.checked)}
-          />
-          <span>
-            Run as <strong>Demonstration Session</strong> (enables manual interruption trigger;
-            excluded from study records)
-          </span>
-        </label>
+        {setupSessionType !== SESSION_TYPES.DEMO ? (
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={setupConsent}
+              onChange={(e) => setSetupConsent(e.target.checked)}
+            />
+            <span>
+              I confirm voluntary informed consent has been obtained and no personally identifiable
+              information is entered.
+            </span>
+          </label>
+        ) : null}
 
         <div className="actions-row">
           <Button variant="primary" onClick={startTrial}>
@@ -444,6 +592,25 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC 
           </Button>
         </div>
       </section>
+    );
+  }
+
+  if (trial.state === TRIAL_STATES.COMPLETED) {
+    return (
+      <div className="stack-lg">
+        <div className="trial-bar">
+          <div className="trial-bar-meta">
+            <span className="status-tag">
+              {trial.participantId || 'DEMO'} · Mode {trial.mode} · {trial.scenarioId}
+            </span>
+            <span className="status-tag status-tag-ready">Task Completed</span>
+          </div>
+        </div>
+        <QuestionnaireForm
+          onComplete={(q) => persistFinalSession(q)}
+          onSkip={() => persistFinalSession({ status: 'incomplete', sus: null, rawTlx: null, comment: '' })}
+        />
+      </div>
     );
   }
 
@@ -458,9 +625,7 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC 
             Mode {trial.mode} · {trial.scenarioId}
             {trial.isDemo ? ' · Demo' : ''}
           </span>
-          <span className="status-tag">
-            State: {trial.state}
-          </span>
+          <span className="status-tag">State: {trial.state}</span>
           {trial.timingInvalidated ? (
             <span className="status-tag status-tag-planned">Timing flagged (reloaded)</span>
           ) : null}
