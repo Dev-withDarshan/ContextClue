@@ -103,6 +103,7 @@ code {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  overflow-x: clip;
 }
 
 .container {
@@ -110,6 +111,7 @@ code {
   max-width: var(--container-max);
   margin: 0 auto;
   padding-inline: var(--space-4);
+  min-width: 0;
 }
 
 @media (min-width: 768px) {
@@ -120,6 +122,7 @@ code {
 
 .main-content {
   flex: 1;
+  min-width: 0;
   padding-block: var(--space-8) var(--space-12);
 }
 

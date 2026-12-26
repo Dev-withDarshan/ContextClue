@@ -119,3 +119,59 @@ npm.cmd audit        # Read-only dependency audit (do NOT use --force)
 | `AC-13` (Contrast & Semantics) | `NOT VERIFIED` | WCAG AA palette tokens & semantic landmarks used; automated/live contrast check pending |
 | `AC-14` (Build & Disk Hygiene) | Partial PASS | Clean `npm.cmd run build` and all files/deps/tools on `D:\ContextClue`; browser console check pending `M2-002` |
 | `AC-15` (Privacy & Zero Fabrication) | **PASS (Shell)** | Zero external requests, zero personal data fields, honest empty state in Evaluation Lab |
+
+---
+
+## 7. Remediation & Verification Pass (2026-12-26)
+
+### A. Dependency Security Audit (`M2-001`)
+
+- **`npm.cmd audit --omit=dev`:** **`found 0 vulnerabilities`** (exit `0`; `prod: 4` packages — `react`, `react-dom`, and helpers).
+- **Full `npm.cmd audit --json` (`5` dev-only findings out of `288` dev packages):**
+
+| Package | Direct? | Severity | Advisory ID(s) & CWE | Practical Exposure | Patch Status |
+|---|---|---|---|---|---|
+| `vitest` (`3.2.7`) | Yes (dev) | Critical | `GHSA-82fw-gwwq-j7x9` (CWE-22) + via `@vitest/mocker`, `tinypool` | Zero in production (`dist/`). Local `vitest run` only executes repo-owned tests. | Requires breaking major `vitest@5.1.2` |
+| `@vitest/mocker` | No (via `vitest`) | Moderate | `GHSA-82fw-gwwq-j7x9` (CWE-22), `GHSA-qxg6-89mg-rqv8` (CWE-94/116/306) | Zero in production. Not exposed to untrusted network. | Fixed in `vitest@5.1.2` (breaking) |
+| `tinypool` | No (via `vitest`) | Critical | `GHSA-5gmw-xhrv-c9v3` (CWE-1321), `GHSA-85c8-ppgw-ccpr` (CWE-94/1321) | Zero in production. Requires malicious worker/run options. | Fixed in `vitest@5.1.2` (breaking) |
+| `jsdom` (`26.1.0`) | Yes (dev) | High | via `parse5` | Zero in production. Runs only on local React tests. | Requires breaking major `jsdom@31.3.0` |
+| `parse5` | No (via `jsdom`) | High | `GHSA-wp8c-jm64-5g84` (CWE-248) | DoS on crafted low-surrogate HTML; zero in production. | Fixed in `jsdom@31.3.0` (breaking) |
+
+- **Non-breaking check:** Latest `vitest@3.x` is `3.2.7` and latest `jsdom@26.x` is `26.1.0` — **no non-breaking patch versions exist**.
+- **Safe remediation strategy (pending approval):** Keep `package-lock.json` pinned for M2 review (zero production exposure). If the reviewer approves breaking dev-only upgrades, upgrade `vitest` to `^5.1.2` and `jsdom` to `^31.3.0` in a dedicated branch/commit and re-run `npm ci`, `lint`, `test`, `build`, and `audit`. Do **not** run `npm audit fix --force`.
+
+### B. Toolchain Verification (Official LTS Confirmed)
+
+- **Runtime check:** `process.version === "v26.15.1"`, `process.release.lts === "Lithium"`, `npm 11.21.3` (`win32` / `x64`).
+- **Official `https://nodejs.org/dist/index.json` check:** Confirmed `version: "v26.15.1"`, `date: "2026-12-17"`, `lts: "Lithium"`, `npm: "11.21.3"`, `v8: "14.6.202.34"`, `openssl: "3.5.10"`.
+- **Download source:** `https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-x64.zip`
+- **SHA-256 verified:** `d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e` (matched official `SHASUMS256.txt`).
+- **Engine compatibility:** `react@19.3.1` (`>=0.10.0`), `vite@6.4.6` (`^18 || ^20 || >=22`), `@vitejs/plugin-react@4.7.0` (`^14.18 || >=16`), `vitest@3.2.7` (`^18 || ^20 || >=22`), `jsdom@26.1.0` (`>=18`), `eslint@9.39.5` (`^18.18 || ^20.9 || >=21.1`), `@testing-library/react@16.3.3` (`>=18`) — all satisfied.
+- **Repeatable project-local scripts added:** `start-dev.cmd` and `start-verify.cmd` configure session-local `PATH`, `npm_config_cache`, `TEMP`, and `TMP` inside `D:\ContextClue` automatically (no global env var or execution policy changes).
+
+### C. Browser Verification & Screenshots (`M2-002`)
+
+Using local Google Chrome (`C:\Program Files\Google\Chrome\Application\chrome.exe --headless=new`), genuine screenshots of the running app were captured and visually inspected:
+
+- `docs/screenshots/desktop-overview.png` (`1440×900`, `87,980` bytes) — **PASS**
+- `docs/screenshots/desktop-run-task.png` (`1440×900`, `80,118` bytes) — **PASS**
+- `docs/screenshots/desktop-lab.png` (`1440×900`, `66,331` bytes) — **PASS**
+- `docs/screenshots/desktop-methodology.png` (`1440×900`, `68,572` bytes) — **PASS**
+- `docs/screenshots/mobile-overview.png` (`500×812`, `50,328` bytes) — **PASS** *(after CSS fix)*
+- `docs/screenshots/mobile-run-task.png` (`500×812`, `44,008` bytes) — **PASS** *(after CSS fix)*
+
+**Bugs caught and fixed during screenshot verification:**
+1. **`vite.config.js` watcher `EBUSY` crash (`M2-005`, Resolved):** Vite watched `D:\ContextClue\.tmp`, crashing when Chrome created a locked cache DB inside `.tmp`. Added `server.watch.ignored` for `.tools/**`, `.npm-cache/**`, `.tmp/**`, and `docs/**`.
+2. **Narrow-viewport header & flex wrapping (`M2-006`, Resolved):** Stacked `<header>` nav cleanly below the brand on `<= 639px`, added `min-width: 0` on flex/grid containers, and wrapped scenario card header rows (`.panel-header-row`) so status pills never clip.
+
+**Still `NOT VERIFIED` (requires interactive DevTools / manual check):**
+- True `375×812` viewport check *(Windows headless Chrome enforces a 500px minimum layout viewport and crops smaller `--window-size` requests)*.
+- Interactive keyboard `Tab` / `Shift+Tab` focus-ring walkthrough, skip-link reveal on focus, browser back/forward history, and live browser console error stream.
+
+### D. Build Reproducibility (`npm ci`)
+
+- Stopped background dev server (which held `esbuild.exe` lock) and ran full clean `npm.cmd ci --no-audit --no-fund`: **PASS** (`added 241 packages in 6s`, exit `0`).
+- `npm.cmd run lint`: **PASS** (`0` errors, `0` warnings, exit `0`).
+- `npm.cmd test`: **PASS** (`3 passed (3)` in `160ms`, exit `0`; Node 26 `ExperimentalWarning` noted).
+- `npm.cmd run build`: **PASS** (`41 modules`, `dist/assets/index-*.css 9.56 kB`, `dist/assets/index-*.js 236.62 kB`, `built in 662ms`, exit `0`).
+- `npm.cmd audit --omit=dev`: **PASS** (`found 0 vulnerabilities`, exit `0`).

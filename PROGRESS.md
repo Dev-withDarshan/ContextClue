@@ -74,8 +74,8 @@
 
 - **Implementation summary:** Installed portable Node.js `v26.15.1` (SHA-256 verified) solely inside `D:\ContextClue\.tools\node` (gitignored), configured local npm cache on `D:`, scaffolded minimal React 19 + Vite 6 + Vitest 3 + ESLint 9 foundation, built calm WCAG AA CSS design system (`tokens.css`, `global.css`, `components.css`), implemented accessible app shell with 4-route hash navigation (`Overview`, `Run Task`, `Evaluation Lab`, `Methodology`), honest empty state, and storage/engine stubs. No M3–M5 experimental engines or fake data added.
 - **Files changed:** See full tree in `docs/audits/03_MILESTONE_2_FOUNDATION_AUDIT.md`.
-- **Test results:** ESLint `PASS` (0 errors/warnings), Vitest `PASS` (`3 passed / 3`), Vite production build `PASS` (`427ms`), `npm.cmd audit` `0` runtime / `5` dev-only vulnerabilities (`M2-001`). Live browser/screenshot/console checks `NOT VERIFIED` (`M2-002`).
-- **Known limitations:** Live Chrome DevTools verification unavailable in session; 5 dev-only test-dependency advisories require breaking upgrades (`vitest@5.1.2`, `jsdom@31.3.0`) withheld pending approval.
+- **Test results:** `npm ci` `PASS` (241 packages in 6s), ESLint `PASS` (0 errors/warnings), Vitest `PASS` (`3 passed / 3`), Vite build `PASS` (`662ms`), `npm audit --omit=dev` `PASS` (`0` vulnerabilities), `npm audit --json` `5` dev-only (`M2-001`). 6 genuine Chrome screenshots (`1440×900` & `500×812`) captured & visually inspected; interactive DevTools checks (`375px`, live Tab, console) remain `NOT VERIFIED` (`M2-002`).
+- **Known limitations:** 5 dev-only test-dependency advisories require breaking upgrades (`vitest@5.1.2`, `jsdom@31.3.0`) withheld pending approval; Windows headless Chrome crops `< 500px` so interactive `375px` check is recommended.
 - **Audit findings:** Recorded in `docs/audits/03_MILESTONE_2_FOUNDATION_AUDIT.md` (`M2-001`–`M2-004`).
 - **Git commit hash:** Recorded on `feat/milestone-2-foundation` (do not merge into `main` until reviewed).
 - **GitHub synchronization status:** Pushed to `origin/feat/milestone-2-foundation`.

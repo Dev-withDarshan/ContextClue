@@ -44,6 +44,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Added reusable UI components (`Button`, `NoticeBanner`, `StatusTag`, `EmptyState`, `AppShell`) and 4-route hash navigation (`HomePage`, `RunTaskPage`, `LabPage`, `MethodologyPage`).
 - Added storage/engine/scenario stubs (`src/state/storage.js`, `src/engine/index.js`, `src/data/scenarios.js`) and smoke tests (`src/test/App.test.jsx`).
 - Added `docs/audits/03_MILESTONE_2_FOUNDATION_AUDIT.md`.
+- Added repeatable project-local scripts `start-dev.cmd` and `start-verify.cmd` (auto-configures `D:\ContextClue\.tools\node`, `.npm-cache`, and `.tmp`).
+- Added 6 verified headless Chrome screenshots in `docs/screenshots/`.
+- Fixed Vite watcher `EBUSY` crash (`server.watch.ignored` for `.tools`, `.npm-cache`, `.tmp`, `docs`) and narrow-viewport header/card wrapping in `src/styles/components.css`, `src/styles/global.css`, and `src/pages/RunTaskPage.jsx`.
 
 ### Removed
 

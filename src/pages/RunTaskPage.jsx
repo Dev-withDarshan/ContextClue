@@ -25,7 +25,7 @@ export function RunTaskPage() {
         <div className="grid-two">
           {SCENARIO_SUMMARIES.map((scenario) => (
             <article key={scenario.id} className="panel stack-md">
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'flex-start' }}>
+              <div className="panel-header-row">
                 <div>
                   <span className="step-num">Scenario {scenario.id}</span>
                   <h3>{scenario.title}</h3>
@@ -51,7 +51,7 @@ export function RunTaskPage() {
 
       <section className="grid-two" aria-label="Planned interruption and recovery shells">
         <article className="panel-subtle stack-sm">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+          <div className="panel-header-row">
             <h3>Interruption Simulator</h3>
             <StatusTag label="Planned (M4)" tone="planned" />
           </div>
@@ -63,7 +63,7 @@ export function RunTaskPage() {
         </article>
 
         <article className="panel-subtle stack-sm">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+          <div className="panel-header-row">
             <h3>Context Recovery Panel (Mode B)</h3>
             <StatusTag label="Planned (M4)" tone="planned" />
           </div>
