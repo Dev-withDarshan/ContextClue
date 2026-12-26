@@ -6,6 +6,24 @@ function isBlank(value) {
   return value === undefined || value === null || String(value).trim() === '';
 }
 
+/**
+ * Validates that raw is a strict YYYY-MM-DD real calendar date (handles leap years).
+ */
+export function isValidCalendarDate(raw) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+}
+
 export function validateField(field, value, allValues, env) {
   if (field.type === 'checkbox') {
     if (field.required && value !== true) {
@@ -32,8 +50,8 @@ export function validateField(field, value, allValues, env) {
 
   if (field.type === 'date') {
     const raw = String(value).trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-      return 'Enter a valid date (YYYY-MM-DD).';
+    if (!isValidCalendarDate(raw)) {
+      return 'Enter a valid calendar date (YYYY-MM-DD).';
     }
     if (env?.deadline && raw > env.deadline) {
       return `Date must be on or before the submission cutoff (${env.deadline}).`;

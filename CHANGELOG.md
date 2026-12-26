@@ -58,6 +58,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Added `storage.test.js`, `validation.test.js`, and `TaskWorkspace.test.jsx` (`14/14` tests passing).
 - Reconciled `resumptionLagMs` / `recoveryNavTimeMs` (`IA-002`), corrected illustrative SUS score `82.5 → 77.5` (`IA-003`), hardened `start-dev.cmd`/`start-verify.cmd` with `pushd`/`popd` (`IA-005`), and updated governance docs (`IA-006`).
 - Added `docs/audits/04_MILESTONE_3_TASK_WORKSPACE_AUDIT.md` and 4 Milestone 3 screenshots in `docs/screenshots/`.
+- Resolved independent audit regressions `IA-007`–`IA-012`: write-failure retry loop (`TaskWorkspace.jsx`), strict submitted-draft validation (`storage.js`), active scenario restore + reload counting + in-memory fallback (`RunTaskPage.jsx`), modal focus trap + focus restoration (`ConfirmDialog.jsx`), real calendar date validation (`validation.js`), and failed deletion handling (`TaskWorkspace.jsx`).
+- Added matched `USD 200` initial quote, `field_commit` checkpoint spec, and `EVENT_CATEGORIES` / `isTaskProgressEvent` contracts for Milestone 4 readiness, plus 8 regression tests (`22/22` total passing).
 
 ### Removed
 

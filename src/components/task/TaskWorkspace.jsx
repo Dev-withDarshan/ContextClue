@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createEmptyFormValues } from '../../data/scenarios.js';
 import {
   createInteractionEvent,
+  EVENT_TYPES,
   validateAllSteps,
   validateField,
   validateStep
@@ -10,6 +11,7 @@ import {
   clearScenarioDraft,
   isLocalStorageAvailable,
   loadScenarioDraft,
+  markDraftLoadSeen,
   saveScenarioDraft
 } from '../../state/storage.js';
 import { Button } from '../common/Button.jsx';
@@ -20,19 +22,56 @@ import { FormField } from './FormField.jsx';
 import { ReviewStep } from './ReviewStep.jsx';
 import { StepProgress } from './StepProgress.jsx';
 
-function buildInitialState(scenario) {
-  const storageAvailable = isLocalStorageAvailable();
-  const emptyValues = createEmptyFormValues(scenario);
+const INVALID_DRAFT_MESSAGES = {
+  corrupt: 'Saved draft data was corrupted and could not be read. A fresh draft has been started.',
+  unsupported_version: 'Saved draft used an unsupported schema version. A fresh draft has been started.',
+  invalid_shape: 'Saved draft had an invalid format. A fresh draft has been started.',
+  invalid_values: 'Saved draft values were invalid. A fresh draft has been started.',
+  invalid_field_key: 'Saved draft contained unexpected fields. A fresh draft has been started.',
+  invalid_field_type: 'Saved draft contained invalid field value types. A fresh draft has been started.',
+  invalid_step: 'Saved draft step index was invalid. A fresh draft has been started.',
+  invalid_status: 'Saved draft status was invalid. A fresh draft has been started.',
+  missing_submission_metadata: 'Saved submission record was incomplete and was not restored. A fresh draft has been started.',
+  invalid_submitted_values: 'Saved submission failed validation checks and was not restored. A fresh draft has been started.'
+};
 
+function isPageReloadNavigation() {
+  try {
+    const entries = window.performance?.getEntriesByType?.('navigation');
+    if (entries && entries.length > 0) {
+      return entries[0].type === 'reload';
+    }
+  } catch {
+    // Ignore unsupported performance API
+  }
+  return false;
+}
+
+function buildInitialBundle(scenario, memoryDrafts) {
+  const emptyValues = createEmptyFormValues(scenario);
+  const storageAvailable = isLocalStorageAvailable();
+
+  // If an in-memory draft exists (e.g., storage unavailable while switching S1 <-> S2), prefer it
+  const memDraft = memoryDrafts?.[scenario.id];
   if (!storageAvailable) {
+    if (memDraft) {
+      return {
+        draft: memDraft,
+        visitedMaxStep: memDraft.stepIndex,
+        storageWarning: 'Browser local storage is unavailable. Your draft stays in memory only until this page closes.',
+        restoredFromDraft: memDraft.status === 'in_progress'
+      };
+    }
     return {
-      stepIndex: 0,
+      draft: {
+        stepIndex: 0,
+        values: emptyValues,
+        status: 'in_progress',
+        submissionId: null,
+        submittedAt: null,
+        refreshCount: 0
+      },
       visitedMaxStep: 0,
-      values: emptyValues,
-      status: 'in_progress',
-      submissionId: null,
-      submittedAt: null,
-      refreshCount: 0,
       storageWarning: 'Browser local storage is unavailable. Your draft stays in memory only until this page closes.',
       restoredFromDraft: false
     };
@@ -40,70 +79,101 @@ function buildInitialState(scenario) {
 
   const loaded = loadScenarioDraft(scenario.id);
   if (loaded.ok && loaded.reason === 'loaded' && loaded.value) {
-    const draft = loaded.value;
-    const mergedValues = { ...emptyValues, ...draft.values };
-    const nextRefreshCount = draft.status === 'in_progress'
-      ? (draft.refreshCount || 0) + 1
-      : (draft.refreshCount || 0);
+    const persisted = loaded.value;
+    const isFirstLoadThisBoot = markDraftLoadSeen(scenario.id);
+
+    const shouldIncrementRefresh =
+      persisted.status === 'in_progress' &&
+      isFirstLoadThisBoot &&
+      isPageReloadNavigation();
 
     return {
-      stepIndex: draft.stepIndex,
-      visitedMaxStep: draft.stepIndex,
-      values: mergedValues,
-      status: draft.status,
-      submissionId: draft.submissionId || null,
-      submittedAt: draft.submittedAt || null,
-      refreshCount: nextRefreshCount,
+      draft: {
+        stepIndex: persisted.stepIndex,
+        values: { ...emptyValues, ...persisted.values },
+        status: persisted.status,
+        submissionId: persisted.submissionId || null,
+        submittedAt: persisted.submittedAt || null,
+        refreshCount: shouldIncrementRefresh
+          ? (persisted.refreshCount || 0) + 1
+          : (persisted.refreshCount || 0)
+      },
+      visitedMaxStep: persisted.stepIndex,
       storageWarning: '',
-      restoredFromDraft: draft.status === 'in_progress'
+      restoredFromDraft: persisted.status === 'in_progress'
     };
   }
 
   if (!loaded.ok) {
-    const reasonMessages = {
-      corrupt: 'Saved draft data was corrupted and could not be read. A fresh draft has been started.',
-      unsupported_version: 'Saved draft used an unsupported schema version. A fresh draft has been started.',
-      invalid_shape: 'Saved draft had an invalid format. A fresh draft has been started.',
-      invalid_values: 'Saved draft values were invalid. A fresh draft has been started.',
-      invalid_step: 'Saved draft step index was invalid. A fresh draft has been started.',
-      invalid_status: 'Saved draft status was invalid. A fresh draft has been started.'
-    };
     return {
-      stepIndex: 0,
+      draft: {
+        stepIndex: 0,
+        values: emptyValues,
+        status: 'in_progress',
+        submissionId: null,
+        submittedAt: null,
+        refreshCount: 0
+      },
       visitedMaxStep: 0,
-      values: emptyValues,
-      status: 'in_progress',
-      submissionId: null,
-      submittedAt: null,
-      refreshCount: 0,
-      storageWarning: reasonMessages[loaded.reason] || 'Saved draft could not be restored. A fresh draft has been started.',
+      storageWarning:
+        INVALID_DRAFT_MESSAGES[loaded.reason] ||
+        'Saved draft could not be restored. A fresh draft has been started.',
       restoredFromDraft: false
     };
   }
 
+  // Fallback to in-memory draft if user had unsaved entries after a failed write/delete
+  if (memDraft) {
+    return {
+      draft: memDraft,
+      visitedMaxStep: memDraft.stepIndex,
+      storageWarning: '',
+      restoredFromDraft: memDraft.status === 'in_progress'
+    };
+  }
+
   return {
-    stepIndex: 0,
+    draft: {
+      stepIndex: 0,
+      values: emptyValues,
+      status: 'in_progress',
+      submissionId: null,
+      submittedAt: null,
+      refreshCount: 0
+    },
     visitedMaxStep: 0,
-    values: emptyValues,
-    status: 'in_progress',
-    submissionId: null,
-    submittedAt: null,
-    refreshCount: 0,
     storageWarning: '',
     restoredFromDraft: false
   };
 }
 
-export function TaskWorkspace({ scenario, envOverride = null, onEvent = null }) {
+export function TaskWorkspace({
+  scenario,
+  envOverride = null,
+  onEvent = null,
+  memoryDrafts = null,
+  onMemoryDraftChange = null
+}) {
   const env = envOverride || scenario.initialEnv;
-  const [state, setState] = useState(() => buildInitialState(scenario));
-  const [errors, setErrors] = useState({});
+  const initialRef = useRef(null);
+  if (initialRef.current === null) {
+    initialRef.current = buildInitialBundle(scenario, memoryDrafts);
+  }
+
+  // IA-007: Persisted draft state is strictly separated from transient UI feedback
+  const [draft, setDraft] = useState(initialRef.current.draft);
+  const [visitedMaxStep, setVisitedMaxStep] = useState(initialRef.current.visitedMaxStep);
+  const [storageWarning, setStorageWarning] = useState(initialRef.current.storageWarning);
+  const [restoredFromDraft, setRestoredFromDraft] = useState(initialRef.current.restoredFromDraft);
   const [saveMessage, setSaveMessage] = useState('');
+  const [errors, setErrors] = useState({});
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
   const submitLockRef = useRef(false);
   const stepHeadingRef = useRef(null);
   const hydratedRef = useRef(false);
+  const skipNextSaveRef = useRef(false);
 
   const emitEvent = useCallback(
     (type, payload = {}) => {
@@ -114,33 +184,51 @@ export function TaskWorkspace({ scenario, envOverride = null, onEvent = null }) 
     [onEvent]
   );
 
-  // Persist draft automatically after meaningful state changes
+  // Sync draft into optional parent memory map + localStorage (no feedback state in deps -> zero retry loops!)
   useEffect(() => {
     if (!hydratedRef.current) {
       hydratedRef.current = true;
       return;
     }
-    const hasAnyValue = Object.values(state.values).some(
-      (v) => v !== '' && v !== false && v !== null && v !== undefined
-    );
-    if (!hasAnyValue && state.stepIndex === 0 && state.status === 'in_progress') {
+
+    if (typeof onMemoryDraftChange === 'function') {
+      onMemoryDraftChange(scenario.id, draft);
+    }
+
+    if (skipNextSaveRef.current) {
+      skipNextSaveRef.current = false;
       return;
     }
-    const saved = saveScenarioDraft(scenario.id, state);
+
+    const hasAnyValue = Object.values(draft.values).some(
+      (v) => v !== '' && v !== false && v !== null && v !== undefined
+    );
+    if (!hasAnyValue && draft.stepIndex === 0 && draft.status === 'in_progress') {
+      return;
+    }
+
+    const saved = saveScenarioDraft(scenario.id, draft);
     if (saved.ok) {
       setSaveMessage('Draft saved locally');
+      setStorageWarning('');
     } else if (saved.reason === 'write_failed') {
-      setState((prev) => ({
-        ...prev,
-        storageWarning: 'Unable to save draft to browser storage (storage may be full). Your entries remain active in this tab.'
-      }));
+      setSaveMessage('');
+      setStorageWarning(
+        'Unable to save draft to browser storage (storage may be full or blocked). Your entries remain active in this tab.'
+      );
     } else if (saved.reason === 'unavailable') {
       setSaveMessage('');
+      setStorageWarning(
+        'Browser local storage is unavailable. Your draft stays in memory only until this page closes.'
+      );
+    } else {
+      setSaveMessage('');
+      setStorageWarning('Draft could not be saved due to a validation issue. Your entries remain active in this tab.');
     }
-  }, [scenario.id, state]);
+  }, [scenario.id, draft, onMemoryDraftChange]);
 
-  const currentStep = scenario.steps[state.stepIndex];
-  const isLastStep = state.stepIndex === scenario.steps.length - 1;
+  const currentStep = scenario.steps[draft.stepIndex];
+  const isLastStep = draft.stepIndex === scenario.steps.length - 1;
 
   const focusStepHeading = () => {
     requestAnimationFrame(() => {
@@ -149,15 +237,15 @@ export function TaskWorkspace({ scenario, envOverride = null, onEvent = null }) 
   };
 
   const handleFieldChange = (fieldId, nextValue) => {
-    setState((prev) => ({
+    setDraft((prev) => ({
       ...prev,
-      values: { ...prev.values, [fieldId]: nextValue },
-      restoredFromDraft: false
+      values: { ...prev.values, [fieldId]: nextValue }
     }));
+    setRestoredFromDraft(false);
 
     const fieldDef = currentStep.fields.find((f) => f.id === fieldId);
     if (fieldDef && errors[fieldId]) {
-      const nextValues = { ...state.values, [fieldId]: nextValue };
+      const nextValues = { ...draft.values, [fieldId]: nextValue };
       const fieldError = validateField(fieldDef, nextValue, nextValues, env);
       setErrors((prev) => {
         const updated = { ...prev };
@@ -170,28 +258,35 @@ export function TaskWorkspace({ scenario, envOverride = null, onEvent = null }) 
       });
     }
 
-    emitEvent('field_change', { stepIndex: state.stepIndex, fieldId });
+    emitEvent(EVENT_TYPES.FIELD_CHANGE, { stepIndex: draft.stepIndex, fieldId });
   };
 
   const handleFieldFocus = (fieldId) => {
-    emitEvent('field_focus', { stepIndex: state.stepIndex, fieldId });
+    emitEvent(EVENT_TYPES.FIELD_FOCUS, { stepIndex: draft.stepIndex, fieldId });
+  };
+
+  const handleFieldBlur = (fieldId) => {
+    const val = draft.values[fieldId];
+    if (val !== '' && val !== false && val !== undefined && val !== null) {
+      emitEvent(EVENT_TYPES.FIELD_COMMIT, { stepIndex: draft.stepIndex, fieldId });
+    }
   };
 
   const goToStep = (targetIndex) => {
-    setState((prev) => ({
+    setDraft((prev) => ({
       ...prev,
-      stepIndex: targetIndex,
-      visitedMaxStep: Math.max(prev.visitedMaxStep, targetIndex)
+      stepIndex: targetIndex
     }));
-    emitEvent('step_nav', { stepIndex: targetIndex });
+    setVisitedMaxStep((prev) => Math.max(prev, targetIndex));
+    emitEvent(EVENT_TYPES.STEP_NAV, { stepIndex: targetIndex });
     focusStepHeading();
   };
 
   const handleNext = () => {
-    const check = validateStep(currentStep, state.values, env);
+    const check = validateStep(currentStep, draft.values, env);
     if (!check.valid) {
       setErrors((prev) => ({ ...prev, ...check.errors }));
-      emitEvent('validation_error', { stepIndex: state.stepIndex });
+      emitEvent(EVENT_TYPES.VALIDATION_ERROR, { stepIndex: draft.stepIndex });
       const firstErrorField = currentStep.fields.find((f) => check.errors[f.id]);
       if (firstErrorField) {
         document.getElementById(`field-${firstErrorField.id}`)?.focus();
@@ -199,24 +294,24 @@ export function TaskWorkspace({ scenario, envOverride = null, onEvent = null }) 
       return;
     }
     setErrors({});
-    goToStep(state.stepIndex + 1);
+    goToStep(draft.stepIndex + 1);
   };
 
   const handlePrevious = () => {
-    goToStep(Math.max(0, state.stepIndex - 1));
+    goToStep(Math.max(0, draft.stepIndex - 1));
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (submitLockRef.current || state.status === 'submitted') {
+    if (submitLockRef.current || draft.status === 'submitted') {
       return;
     }
 
-    const fullCheck = validateAllSteps(scenario, state.values, env);
+    const fullCheck = validateAllSteps(scenario, draft.values, env);
     if (!fullCheck.valid) {
       setErrors(fullCheck.errors);
-      emitEvent('validation_error', { stepIndex: state.stepIndex });
-      if (fullCheck.firstInvalidStepIndex !== state.stepIndex) {
+      emitEvent(EVENT_TYPES.VALIDATION_ERROR, { stepIndex: draft.stepIndex });
+      if (fullCheck.firstInvalidStepIndex !== draft.stepIndex) {
         goToStep(fullCheck.firstInvalidStepIndex);
       }
       return;
@@ -229,42 +324,60 @@ export function TaskWorkspace({ scenario, envOverride = null, onEvent = null }) 
     const submittedAt = new Date().toISOString();
 
     setErrors({});
-    setState((prev) => ({
+    setRestoredFromDraft(false);
+    setDraft((prev) => ({
       ...prev,
       status: 'submitted',
       submissionId,
-      submittedAt,
-      restoredFromDraft: false
+      submittedAt
     }));
-    emitEvent('submit_success', { stepIndex: state.stepIndex });
+    emitEvent(EVENT_TYPES.SUBMIT_SUCCESS, { stepIndex: draft.stepIndex });
     setIsSubmitting(false);
     focusStepHeading();
   };
 
+  // IA-012: Check clearScenarioDraft result honestly before claiming persistent deletion succeeded
   const handleConfirmDiscard = () => {
-    clearScenarioDraft(scenario.id);
+    const removed = clearScenarioDraft(scenario.id);
     submitLockRef.current = false;
+    skipNextSaveRef.current = true;
     setConfirmDiscardOpen(false);
     setErrors({});
     setSaveMessage('');
-    setState({
+    setRestoredFromDraft(false);
+    setVisitedMaxStep(0);
+
+    const freshDraft = {
       stepIndex: 0,
-      visitedMaxStep: 0,
       values: createEmptyFormValues(scenario),
       status: 'in_progress',
       submissionId: null,
       submittedAt: null,
-      refreshCount: 0,
-      storageWarning: isLocalStorageAvailable()
-        ? ''
-        : 'Browser local storage is unavailable. Your draft stays in memory only until this page closes.',
-      restoredFromDraft: false
-    });
-    emitEvent('draft_discarded', { stepIndex: 0 });
+      refreshCount: 0
+    };
+    setDraft(freshDraft);
+
+    if (typeof onMemoryDraftChange === 'function') {
+      onMemoryDraftChange(scenario.id, null);
+    }
+
+    if (removed.ok) {
+      setStorageWarning('');
+    } else if (removed.reason === 'remove_failed') {
+      setStorageWarning(
+        'Entries were cleared in this tab, but the saved draft could not be deleted from browser storage. Refreshing may restore the previous draft.'
+      );
+    } else {
+      setStorageWarning(
+        'Browser local storage is unavailable. Entries were cleared in memory only.'
+      );
+    }
+
+    emitEvent(EVENT_TYPES.DRAFT_DISCARDED, { stepIndex: 0 });
     focusStepHeading();
   };
 
-  if (state.status === 'submitted') {
+  if (draft.status === 'submitted') {
     return (
       <section className="panel stack-lg" aria-labelledby="submission-complete-heading">
         <div className="stack-sm">
@@ -281,7 +394,7 @@ export function TaskWorkspace({ scenario, envOverride = null, onEvent = null }) 
         <dl className="constraints-list">
           <div>
             <dt>Confirmation Reference</dt>
-            <dd className="mono">{state.submissionId}</dd>
+            <dd className="mono">{draft.submissionId}</dd>
           </div>
           <div>
             <dt>Scenario</dt>
@@ -289,11 +402,11 @@ export function TaskWorkspace({ scenario, envOverride = null, onEvent = null }) 
           </div>
           <div>
             <dt>Submitted At</dt>
-            <dd className="mono">{state.submittedAt}</dd>
+            <dd className="mono">{draft.submittedAt}</dd>
           </div>
           <div>
             <dt>Total Estimated Cost</dt>
-            <dd className="mono">{env.currency} {state.values.totalEstimate}</dd>
+            <dd className="mono">{env.currency} {draft.values.totalEstimate}</dd>
           </div>
         </dl>
 
@@ -321,21 +434,21 @@ export function TaskWorkspace({ scenario, envOverride = null, onEvent = null }) 
       <div className="workspace-main stack-lg">
         <StepProgress
           steps={scenario.steps}
-          currentStepIndex={state.stepIndex}
-          visitedMaxStep={state.visitedMaxStep}
+          currentStepIndex={draft.stepIndex}
+          visitedMaxStep={visitedMaxStep}
           onStepSelect={goToStep}
         />
 
-        {state.storageWarning ? (
+        {storageWarning ? (
           <NoticeBanner title="Storage notice" tone="warning">
-            {state.storageWarning}
+            {storageWarning}
           </NoticeBanner>
         ) : null}
 
-        {state.restoredFromDraft ? (
+        {restoredFromDraft ? (
           <NoticeBanner title="Draft restored" tone="info">
             Your previous entries for <strong>{scenario.title}</strong> were restored from local
-            browser storage. Continue from Step {state.stepIndex + 1} or discard to start over.
+            browser storage. Continue from Step {draft.stepIndex + 1} or discard to start over.
           </NoticeBanner>
         ) : null}
 
@@ -343,7 +456,7 @@ export function TaskWorkspace({ scenario, envOverride = null, onEvent = null }) 
           <div className="panel-header-row">
             <div className="stack-sm">
               <p className="page-eyebrow">
-                Step {state.stepIndex + 1} of {scenario.steps.length}
+                Step {draft.stepIndex + 1} of {scenario.steps.length}
               </p>
               <h2 ref={stepHeadingRef} tabIndex={-1}>
                 {currentStep.label}
@@ -361,7 +474,7 @@ export function TaskWorkspace({ scenario, envOverride = null, onEvent = null }) 
             <div className="stack-lg">
               <ReviewStep
                 scenario={scenario}
-                values={state.values}
+                values={draft.values}
                 errors={errors}
                 onEditStep={goToStep}
               />
@@ -379,17 +492,18 @@ export function TaskWorkspace({ scenario, envOverride = null, onEvent = null }) 
               <FormField
                 key={field.id}
                 field={field}
-                value={state.values[field.id]}
+                value={draft.values[field.id]}
                 error={errors[field.id]}
                 onChange={handleFieldChange}
                 onFocus={handleFieldFocus}
+                onBlur={handleFieldBlur}
               />
             ))}
           </div>
 
           <div className="form-footer">
             <div className="actions-row">
-              {state.stepIndex > 0 ? (
+              {draft.stepIndex > 0 ? (
                 <Button variant="secondary" onClick={handlePrevious}>
                   Previous
                 </Button>
@@ -398,7 +512,7 @@ export function TaskWorkspace({ scenario, envOverride = null, onEvent = null }) 
                 <Button
                   type="submit"
                   variant="primary"
-                  disabled={isSubmitting || state.status === 'submitted'}
+                  disabled={isSubmitting || draft.status === 'submitted'}
                 >
                   {isSubmitting ? 'Submitting…' : 'Submit Request'}
                 </Button>

@@ -14,8 +14,9 @@ export const SCENARIOS = {
       'Synthetic task: Prepare a department conference travel request using the reference details and current policy limits shown in the constraints panel.',
     referenceBrief: [
       'Event: Annual HCI Symposium (synthetic scenario)',
-      'Requester code format: e.g., DEPT-104 (do not enter real IDs or names)',
-      'Ensure your total estimate covers at least nights x lodging cost per night'
+      'Requester code format: e.g., LAB-104 (do not enter real IDs or names)',
+      'Synthetic initial lodging quote: USD 200 per night (valid before cap updates)',
+      'Ensure your total estimate covers at least nights × lodging cost per night'
     ],
     initialEnv: {
       unitCapLabel: 'Lodging cap per night',
@@ -25,10 +26,11 @@ export const SCENARIOS = {
       deadline: '2027-02-15',
       currency: 'USD'
     },
-    // Future Milestone 4 hooks (not activated in Milestone 3)
+    // Future Milestone 4 hook: triggers only after a committed value (blur or Next Step), not keystroke
     interruptionCheckpoint: {
       stepIndex: 2,
-      afterFieldId: 'unitCost'
+      afterFieldId: 'unitCost',
+      trigger: 'field_commit'
     },
     envMutation: {
       unitCap: 180,
@@ -60,7 +62,7 @@ export const SCENARIOS = {
             label: 'Departure Date',
             type: 'date',
             required: true,
-            helpText: 'Must be on or before the policy submission cutoff date.'
+            helpText: 'Must be a valid calendar date on or before the submission cutoff date.'
           }
         ]
       },
@@ -167,7 +169,8 @@ export const SCENARIOS = {
     referenceBrief: [
       'Order: Usability Testing Kit Refresh (synthetic scenario)',
       'Requester code format: e.g., LAB-208 (do not enter real IDs or names)',
-      'Ensure your total estimate covers at least units x estimated unit cost'
+      'Synthetic initial unit quote: USD 200 per unit (valid before cap updates)',
+      'Ensure your total estimate covers at least units × estimated unit cost'
     ],
     initialEnv: {
       unitCapLabel: 'Unit price cap',
@@ -177,10 +180,11 @@ export const SCENARIOS = {
       deadline: '2027-02-15',
       currency: 'USD'
     },
-    // Future Milestone 4 hooks (not activated in Milestone 3)
+    // Future Milestone 4 hook: triggers only after a committed value (blur or Next Step), not keystroke
     interruptionCheckpoint: {
       stepIndex: 2,
-      afterFieldId: 'unitCost'
+      afterFieldId: 'unitCost',
+      trigger: 'field_commit'
     },
     envMutation: {
       unitCap: 180,
@@ -212,7 +216,7 @@ export const SCENARIOS = {
             label: 'Needed-By Date',
             type: 'date',
             required: true,
-            helpText: 'Must be on or before the policy submission cutoff date.'
+            helpText: 'Must be a valid calendar date on or before the submission cutoff date.'
           }
         ]
       },

@@ -4,8 +4,14 @@
  * Capsule, Change-Awareness, Scoring, and CSV Export are scheduled for Milestones 4 & 5.
  */
 
-export { validateField, validateStep, validateAllSteps } from './validation.js';
-export { createInteractionEvent, appendUniqueEvent } from './events.js';
+export { isValidCalendarDate, validateField, validateStep, validateAllSteps } from './validation.js';
+export {
+  EVENT_CATEGORIES,
+  EVENT_TYPES,
+  isTaskProgressEvent,
+  createInteractionEvent,
+  appendUniqueEvent
+} from './events.js';
 
 export const ENGINE_STATUS = {
   validation: 'implemented-m3',

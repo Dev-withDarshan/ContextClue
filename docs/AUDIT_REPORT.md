@@ -28,6 +28,12 @@
 | IA-004 | Medium | Persistence | **Resolved** | Implemented `validateDraftShape`, version checks, corrupt/unavailable/quota handling, and scenario isolation (`storage.test.js` 5/5 PASS). |
 | IA-005 | Low | Scripts | **Resolved** | Added `pushd "%ROOT%"` / `popd` and clean exit handling in `start-dev.cmd` and `start-verify.cmd`. |
 | IA-006 | Low | Documentation | **Resolved** | Reconciled `README.md`, `PROGRESS.md`, `CHANGELOG.md`, `TEST_REPORT.md`, and `ACCEPTANCE_CRITERIA.md`. |
+| IA-007 | Medium | Persistence | **Resolved** | Separated draft data from UI feedback in `TaskWorkspace.jsx`; eliminated write-failure retry loop & contradictory banners (`regressions.test.jsx` PASS). |
+| IA-008 | Medium | Persistence / Validation | **Resolved** | Hardened `validateDraftShape` for allowed field keys, primitive types, submission metadata, and full validation on submitted records (`regressions.test.jsx` PASS). |
+| IA-009 | Medium | State / Methodology | **Resolved** | Persisted active scenario ID, separated reload counting from switches/remounts, and preserved in-memory drafts when storage unavailable (`regressions.test.jsx` PASS). |
+| IA-010 | Medium | Accessibility | **Resolved** | Implemented `Tab`/`Shift+Tab` focus trap, `Escape` handling, scroll lock, and focus restoration in `ConfirmDialog.jsx` (`regressions.test.jsx` PASS). |
+| IA-011 | Low | Validation | **Resolved** | Added real UTC calendar date validation (`isValidCalendarDate`) supporting leap years and rejecting impossible dates (`regressions.test.jsx` PASS). |
+| IA-012 | Low | Persistence / UX | **Resolved** | Checked `clearScenarioDraft` result honestly and warned user on persistent deletion failure (`regressions.test.jsx` PASS). |
 
 ## Phase 6 Audit Scope (Pending Implementation)
 

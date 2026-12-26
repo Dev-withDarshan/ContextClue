@@ -1,4 +1,4 @@
-export function FormField({ field, value, error, onChange, onFocus, inputId }) {
+export function FormField({ field, value, error, onChange, onFocus, onBlur, inputId }) {
   const id = inputId || `field-${field.id}`;
   const helpId = field.helpText ? `${id}-help` : null;
   const errorId = error ? `${id}-error` : null;
@@ -6,6 +6,10 @@ export function FormField({ field, value, error, onChange, onFocus, inputId }) {
 
   const handleFieldFocus = () => {
     if (onFocus) onFocus(field.id);
+  };
+
+  const handleFieldBlur = () => {
+    if (onBlur) onBlur(field.id);
   };
 
   if (field.type === 'checkbox') {
@@ -22,6 +26,7 @@ export function FormField({ field, value, error, onChange, onFocus, inputId }) {
             aria-describedby={describedBy}
             onChange={(e) => onChange(field.id, e.target.checked)}
             onFocus={handleFieldFocus}
+            onBlur={handleFieldBlur}
           />
           <span>
             {field.label}
@@ -62,6 +67,7 @@ export function FormField({ field, value, error, onChange, onFocus, inputId }) {
           aria-describedby={describedBy}
           onChange={(e) => onChange(field.id, e.target.value)}
           onFocus={handleFieldFocus}
+          onBlur={handleFieldBlur}
         />
       ) : field.type === 'select' ? (
         <select
@@ -74,6 +80,7 @@ export function FormField({ field, value, error, onChange, onFocus, inputId }) {
           aria-describedby={describedBy}
           onChange={(e) => onChange(field.id, e.target.value)}
           onFocus={handleFieldFocus}
+          onBlur={handleFieldBlur}
         >
           <option value="">Select an option…</option>
           {(field.options || []).map((opt) => (
@@ -98,6 +105,7 @@ export function FormField({ field, value, error, onChange, onFocus, inputId }) {
           aria-describedby={describedBy}
           onChange={(e) => onChange(field.id, e.target.value)}
           onFocus={handleFieldFocus}
+          onBlur={handleFieldBlur}
         />
       )}
 

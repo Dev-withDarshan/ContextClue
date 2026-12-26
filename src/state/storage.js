@@ -1,13 +1,17 @@
 /**
  * Versioned, schema-validated localStorage persistence (schema v1).
- * Handles corrupt JSON, structurally invalid objects, unsupported schema versions,
- * unavailable storage, and write/quota errors gracefully without throwing.
+ * Handles corrupt JSON, structurally invalid objects, invalid submitted records,
+ * unsupported schema versions, unavailable storage, and write/delete errors gracefully.
  */
+
+import { SCENARIOS } from '../data/scenarios.js';
+import { validateAllSteps } from '../engine/validation.js';
 
 export const STORAGE_SCHEMA_VERSION = 1;
 
 export const STORAGE_KEYS = {
   ACTIVE_SESSION: 'contextclue_v1_active_session',
+  ACTIVE_SCENARIO: 'contextclue_v1_active_scenario',
   SESSIONS: 'contextclue_v1_sessions',
   META: 'contextclue_v1_meta',
   draftForScenario: (scenarioId) => `contextclue_v1_draft_${scenarioId}`
@@ -18,6 +22,10 @@ const VALID_DRAFT_STATUSES = new Set(['in_progress', 'submitted']);
 
 function isPlainObject(val) {
   return val !== null && typeof val === 'object' && !Array.isArray(val);
+}
+
+function isValidIsoTimestamp(val) {
+  return typeof val === 'string' && val.trim().length > 0 && !Number.isNaN(Date.parse(val));
 }
 
 export function isLocalStorageAvailable() {
@@ -56,6 +64,44 @@ export function validateDraftShape(payload, expectedScenarioId) {
   if (payload.refreshCount !== undefined && (!Number.isInteger(payload.refreshCount) || payload.refreshCount < 0)) {
     return { valid: false, reason: 'invalid_refresh_count' };
   }
+
+  // Validate individual field keys and primitive value types against scenario definition
+  const scenarioDef = SCENARIOS[payload.scenarioId];
+  const allowedFields = new Map();
+  for (const step of scenarioDef.steps) {
+    for (const field of step.fields) {
+      allowedFields.set(field.id, field);
+    }
+  }
+
+  for (const [key, val] of Object.entries(payload.values)) {
+    const fieldDef = allowedFields.get(key);
+    if (!fieldDef) {
+      return { valid: false, reason: 'invalid_field_key' };
+    }
+    if (fieldDef.type === 'checkbox') {
+      if (typeof val !== 'boolean') {
+        return { valid: false, reason: 'invalid_field_type' };
+      }
+    } else if (typeof val !== 'string') {
+      return { valid: false, reason: 'invalid_field_type' };
+    }
+  }
+
+  // IA-008: Strict checks for submitted drafts so incomplete records never masquerade as submitted
+  if (payload.status === 'submitted') {
+    if (typeof payload.submissionId !== 'string' || payload.submissionId.trim().length === 0) {
+      return { valid: false, reason: 'missing_submission_metadata' };
+    }
+    if (!isValidIsoTimestamp(payload.submittedAt)) {
+      return { valid: false, reason: 'missing_submission_metadata' };
+    }
+    const formCheck = validateAllSteps(scenarioDef, payload.values, scenarioDef.initialEnv);
+    if (!formCheck.valid) {
+      return { valid: false, reason: 'invalid_submitted_values' };
+    }
+  }
+
   return { valid: true, reason: 'ok' };
 }
 
@@ -105,6 +151,21 @@ export function removeStoredKey(key) {
   }
 }
 
+export function loadActiveScenarioId() {
+  const res = readStoredJson(STORAGE_KEYS.ACTIVE_SCENARIO, 'S1', (val) => ({
+    valid: VALID_SCENARIO_IDS.has(val),
+    reason: VALID_SCENARIO_IDS.has(val) ? 'ok' : 'invalid_scenario'
+  }));
+  return res.ok && VALID_SCENARIO_IDS.has(res.value) ? res.value : 'S1';
+}
+
+export function saveActiveScenarioId(scenarioId) {
+  if (!VALID_SCENARIO_IDS.has(scenarioId)) {
+    return { ok: false, reason: 'invalid_scenario' };
+  }
+  return writeStoredJson(STORAGE_KEYS.ACTIVE_SCENARIO, scenarioId);
+}
+
 export function loadScenarioDraft(scenarioId) {
   const key = STORAGE_KEYS.draftForScenario(scenarioId);
   return readStoredJson(key, null, (payload) => validateDraftShape(payload, scenarioId));
@@ -131,4 +192,18 @@ export function saveScenarioDraft(scenarioId, draft) {
 
 export function clearScenarioDraft(scenarioId) {
   return removeStoredKey(STORAGE_KEYS.draftForScenario(scenarioId));
+}
+
+// Tracks which scenario drafts were already restored in this document lifetime
+// so switching scenarios or React remounts never inflate research refreshCount (IA-009).
+const seenDraftLoads = new Set();
+
+export function markDraftLoadSeen(scenarioId) {
+  const isFirst = !seenDraftLoads.has(scenarioId);
+  seenDraftLoads.add(scenarioId);
+  return isFirst;
+}
+
+export function resetSeenDraftLoads() {
+  seenDraftLoads.clear();
 }

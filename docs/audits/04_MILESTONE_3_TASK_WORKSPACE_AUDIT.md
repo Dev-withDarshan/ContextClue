@@ -51,3 +51,32 @@
 - True `375px` interactive browser testing and live console inspection remain `NOT VERIFIED` (`M2-002`).
 - Scenario parity is structurally verified (`validation.test.js`); empirical equivalence requires the planned pre-study pilot evaluation.
 - Interruption Simulator, Context Capsule, Change-Awareness Engine, Recovery Panel, SUS/TLX questionnaires, and CSV export are scheduled for Milestones 4–5.
+
+---
+
+## 5. Targeted Remediation Pass (`IA-007`–`IA-012` + M4 Readiness)
+
+| ID | Issue | Resolution | Verification |
+|---|---|---|---|
+| `IA-007` | Failed draft write triggered state update loop & contradictory messages | Separated persisted `draft` state from transient feedback (`storageWarning`, `saveMessage`); persistence effect depends only on `[scenario.id, draft, onMemoryDraftChange]`; clears `saveMessage` on write error and preserves in-memory entries | **PASS** (`regressions.test.jsx`: 1 write attempt, no retry loop, no contradictory banner) |
+| `IA-008` | Incomplete/invalid `status: "submitted"` records could render completion screen | Strengthened `validateDraftShape` to validate allowed field keys, primitive value types (no nested objects/arrays), non-empty `submissionId`, valid ISO `submittedAt`, and full `validateAllSteps` pass for submitted records | **PASS** (`regressions.test.jsx`: metadata, invalid values, nested object, bogus key, UI fallback) |
+| `IA-009` | Active scenario not restored on reload; switching inflated `refreshCount`; storage-unavailable drafts lost on switch | Added `loadActiveScenarioId`/`saveActiveScenarioId`, `seenDraftLoads` document-lifetime tracker + `navigation.type === 'reload'` check, and lifted `memoryDraftsRef` in `RunTaskPage` | **PASS** (`regressions.test.jsx`: S2 reload restore, `refreshCount === 0` on switch, in-memory draft retained) |
+| `IA-010` | `ConfirmDialog` lacked focus trap, scroll lock, and focus restoration | Implemented `Tab`/`Shift+Tab` focus containment, `Escape` & backdrop cancel, body scroll lock, and focus restoration to trigger button on close | **PASS** (`regressions.test.jsx`: focus trap, Escape, focus restoration) |
+| `IA-011` | Regex-only date check accepted impossible calendar dates | Added `isValidCalendarDate` using UTC round-trip check; rejects `2027-01-99`, `2027-02-30`, `2026-02-29`; accepts `2024-02-29`, `2028-02-29`; aligned cutoff wording in S1 & S2 | **PASS** (`regressions.test.jsx`) |
+| `IA-012` | Failed `clearScenarioDraft` was ignored | Checks return value of `clearScenarioDraft`; displays honest warning if persistent removal fails instead of claiming deletion succeeded; clears in-memory state cleanly | **PASS** (`regressions.test.jsx`) |
+
+### Experimental Readiness for Milestone 4
+
+- **Matched synthetic initial quote:** Both `S1` and `S2` `referenceBrief` now specify an identical synthetic initial quote of **`USD 200`** (valid against initial `unitCap: 220`, invalidated by planned `220 → 180` cap change during interruption).
+- **Committed-value checkpoint:** `interruptionCheckpoint` explicitly specifies `trigger: 'field_commit'`, `stepIndex: 2`, `afterFieldId: 'unitCost'` (fired on blur / commit, not arbitrary keystroke).
+- **Event contract separation:** `src/engine/events.js` defines `EVENT_CATEGORIES`, `EVENT_TYPES`, and `isTaskProgressEvent()` separating genuine task-progress events (`field_change`, `field_commit`, `submit_success`) from focus (`field_focus`) and Mode B recovery navigation (`recovery_jump`, `recovery_dismiss`).
+
+### Final Verification Results (Post-Remediation)
+
+| Check | Status | Evidence |
+|---|---|---|
+| ESLint (`npm.cmd run lint`) | **PASS** | `0` errors, `0` warnings (exit `0`) |
+| Automated tests (`npm.cmd test`) | **PASS** | `vitest v5.1.2`: `5` suites, **`22 passed (22)`** in `895ms` (exit `0` — 14 original + 8 new regression tests) |
+| Production build (`npm.cmd run build`) | **PASS** | `vite v6.4.6`: `51` modules, `dist/assets/index-B58qUkbd.css 14.93 kB`, `dist/assets/index-BoZZEk3g.js 264.33 kB`, `built in 432ms` (exit `0`) |
+| Full dependency audit (`npm.cmd audit`) | **PASS** | `found 0 vulnerabilities` (exit `0`) |
+| Interactive `375px` mobile & live browser console | **NOT VERIFIED** | `chrome_devtools` MCP unavailable and Windows headless Chrome enforces `500px` min viewport |
