@@ -2,25 +2,23 @@
 
 ## Current Status
 
-- **Active Phase:** Milestone 8 — Final Verification, Research Readiness, Release Prep & Viva Mastery (`feat/milestone-8-release-preparation`; Release Candidate Awaiting Final External Audit)
-- **Application Code:** React 19 + Vite 6 (`base: './'`) + GitHub Pages workflow + Protocol `v1.1` + 5 research docs + 9 academic docs (incl. 52-Q&A `VIVA_GUIDE.md`), clean `npm ci`, Vitest 5 (**52/52 ×2 passing**), `0` npm vulnerabilities
-- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (`main` stable at `3acd4f5`; M8 on branch `feat/milestone-8-release-preparation`)
+- **Active Phase:** **Released — `v1.0.0` on `main`** (Final Release Approval completed; formal participant study data collection pending)
+- **Application Code:** React 19 + Vite 6 (`base: './'`) + manual GitHub Pages workflow + Protocol `v1.1` + 5 research docs + 9 academic docs (incl. 52-Q&A `VIVA_GUIDE.md`), clean `npm ci`, Vitest 5 (**64/64 passing**, 16 suites), `0` npm vulnerabilities
+- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (`main` released as annotated tag `v1.0.0`; baseline tag `v0.0.1` preserved)
 
 ## Phase Tracker
 
 | Phase | Name | Status | Notes |
 |---|---|---|---|
-| M0 | Workspace Audit & Repository Preparation | **Completed** | Commit `3215801`, baseline tag `v0.0.1` preserved |
+| M0 | Workspace Audit & Repository Preparation | **Completed** | Baseline commit `b8e5f5a`, annotated tag `v0.0.1` preserved |
 | M1 | Requirements, HCI Design & Architecture | **Completed** | Commit `78a6898`, `BITE311L` v1.0 syllabus mapping + Audit 02 (`INIT-001` resolved) |
 | M2 | Project Scaffolding & Design System | **Completed** | Merged to `main` (`7c0697c`); `0` npm vulnerabilities |
-| M3 | Dual Task Scenarios & Mode A Baseline | **Completed** | Merged to `main`; `IA-001`–`IA-015` resolved; 23/23 tests passing |
-| M4 | Interruption Simulator & Mode B Core | **In Progress** | Next branch: `feat/milestone-4-context-recovery` |
-| M3 | Dual Task Scenarios & Mode A Baseline | Pending | Blocked on M2 |
-| M4 | Interruption Simulator & Mode B Core | Pending | Blocked on M3 |
-| M5 | HCI Evaluation Lab & Data Export | Pending | Blocked on M4 |
-| M6 | Accessibility, Polish & Demo Mode | Pending | Blocked on M5 |
-| M7 | Independent Audit & Verification Gate | Pending | Scheduled post-implementation |
-| M8 | Real Evaluation, Docs & Viva Prep | Pending | Includes `docs/VIVA_GUIDE.md` |
+| M3 | Dual Task Scenarios & Mode A Baseline | **Completed** | Merged to `main` (`3c46c25`); `IA-001`–`IA-015` resolved |
+| M4 | Interruption Simulator & Mode B Core | **Completed** | Merged to `main` (`5b1e394`); capsule/change/trial engines |
+| M5 | HCI Evaluation Lab & Data Export | **Completed** | Merged to `main` (`cc47061`); SUS, Raw NASA-TLX, Recharts, CSV export |
+| M6 | Accessibility, Polish & Demo Mode | **Completed** | `M5-001` & `M5-002` resolved; Quick Demo isolated from formal stats |
+| M7 | Independent Audit & Verification Gate | **Completed** | Merged to `main` (`3acd4f5`); `IA-016`–`IA-027` resolved under Protocol `v1.1` |
+| M8 | Final Release, Docs & Viva Prep | **Completed (`v1.0.0`)** | `RC-001`–`RC-009` & `FINAL-01`–`FINAL-04` resolved; 64/64 tests; user-reported manual acceptance PASS |
 
 ## Milestone Log
 
@@ -131,12 +129,12 @@
 - **Git commit hash:** Recorded on `feat/milestone-7-audit-remediation`.
 - **GitHub synchronization status:** Pushed to `origin/feat/milestone-7-audit-remediation`, merged into `main` (`3acd4f5`).
 
-### Milestone 8 — Final Verification, Research Readiness, Release Prep & Viva Mastery (2026-12-26) — **RELEASE CANDIDATE (`feat/milestone-8-release-preparation`)**
+### Milestone 8 — Final Verification, Research Readiness, Release Prep & Viva Mastery (2026-12-26) — **COMPLETED (`v1.0.0`)**
 
-- **Implementation summary:** Released project-owned Node/esbuild lock and passed clean `npm ci`; merged M7 into `main` (`3acd4f5`); added `base: './'` + manual GitHub Pages workflow (`.github/workflows/deploy-pages.yml`); added `m8EndToEnd.test.jsx`; created 5 research protocol docs (`docs/research/`) and 9 academic docs (`docs/`, including 52-Q&A `VIVA_GUIDE.md`); created `docs/audits/09_FINAL_PROJECT_AUDIT.md` with full `IA-001`–`IA-027` traceability matrix; generated `D:\ContextClue-Final-Review.zip`.
-- **Files changed:** See `docs/audits/09_FINAL_PROJECT_AUDIT.md`.
-- **Test results:** Clean `npm ci` `PASS` (`252` packages), ESLint `PASS` (`0`/`0`), Vitest 2× consecutive `PASS` (**`60 passed / 60`** each after `RC-001`–`RC-009` patch), Vite build `PASS` (`0` warnings), full & prod `npm audit` `PASS` (`0` vulnerabilities).
-- **Known limitations:** Interactive `375px`/`390px` DevTools and live console checks remain `NOT VERIFIED`; no real participant sessions conducted yet.
-- **Audit findings:** Recorded in `docs/audits/09_FINAL_PROJECT_AUDIT.md`.
-- **Git commit hash:** Recorded on `feat/milestone-8-release-preparation` (`D:\ContextClue-Final-Review.zip`).
-- **GitHub synchronization status:** Pushed to `origin/feat/milestone-8-release-preparation`.
+- **Implementation summary:** Released project-owned Node/esbuild lock and passed clean `npm ci`; merged M7 into `main` (`3acd4f5`); added `base: './'` + manual GitHub Pages workflow (`.github/workflows/deploy-pages.yml`); added `m8EndToEnd.test.jsx`; created 5 research protocol docs (`docs/research/`) and 9 academic docs (`docs/`, including 52-Q&A `VIVA_GUIDE.md`); remediated `RC-001`–`RC-009` and final hardening findings `FINAL-01`–`FINAL-04`; merged approved release candidate `349a539` into `main` (`c72868e`).
+- **Files changed:** See `docs/audits/09_FINAL_PROJECT_AUDIT.md`, `src/test/rcPatch.test.jsx`, and `src/test/finalHardening.test.jsx`.
+- **Test results:** Clean `npm ci` `PASS` (`252` packages), ESLint `PASS` (`0`/`0`), Vitest `PASS` (**`64 passed / 64`** across `16` suites on `main`), Vite build `PASS` (`index-CtkrEQIs.js 322.65 kB`, lazy `LabPage-4FeAJANc.js 464.73 kB`, `0` warnings), full & prod `npm audit` `PASS` (`0` vulnerabilities). User-reported manual acceptance walkthrough (`Mode A`, `Mode B`, Context Recovery Panel, questionnaires, Evaluation Lab, and browser checks) **PASS** with no issues observed.
+- **Known limitations:** No real formal participant study data collected yet; demonstration records remain strictly excluded from formal research analytics. GitHub Pages public deployment, repository visibility, and licensing await explicit user approval.
+- **Audit findings:** All `INIT`, `IA-001`–`IA-027`, `RC-001`–`RC-009`, and `FINAL-01`–`FINAL-04` findings resolved (`M2-004` informational notices remain).
+- **Git commit hash:** Release candidate `349a5393a817c7b58a735496d119f830add4fecd` merged into `main` (`c72868ea20ead309398d479a2b8a087f0ccc43e5`), tagged `v1.0.0`.
+- **GitHub synchronization status:** **PASS** — `main` and annotated tag `v1.0.0` synchronized with `origin`; baseline tag `v0.0.1` preserved untouched.

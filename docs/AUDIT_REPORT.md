@@ -1,6 +1,6 @@
 # Technical Audit Report
 
-> **Status:** Initial repository preparation audited. Full independent technical audit (Phase 6) is pending application implementation.
+> **Status:** Released **`v1.0.0`** on `main` (2026-12-26). All `INIT`, `IA-001`–`IA-027`, `RC-001`–`RC-009`, and `FINAL-01`–`FINAL-04` findings are resolved. User-reported manual acceptance walkthrough passed with no issues observed. Only informational dependency notices (`M2-004`) remain. Demonstration records are strictly excluded from formal research analytics.
 
 ## Completed Audits
 
@@ -60,6 +60,18 @@
 | `RC-008` | Checks `removeStoredKey` result on abandon/withdraw/clear and reports failures honestly; checks `deleteEvaluationSession`/`clearAllEvaluationSessions` results in `LabPage.jsx` | **PASS** (`rcPatch.test.jsx`) |
 | `RC-009` | Added explicit `errorCode` (`validateFieldWithCode`) so only `unit_cap` errors count as `unitCap` violations; catches unrelated backward step revisits (e.g., Step 2 → Step 1) | **PASS** (`rcPatch.test.jsx`, `m6Metrics.test.js`) |
 
-## Phase 6 Audit Scope (Pending Implementation)
+## Final Targeted Release Hardening (`FINAL-01`–`FINAL-04`, 2026-12-26)
 
-Requirements coverage, functional correctness, business logic, frontend/backend integration, UI/UX consistency, HCI principles, accessibility, security & privacy, performance, error handling, edge cases, dependency vulnerabilities, code maintainability, documentation accuracy, academic novelty, reproducibility, and deployment readiness.
+| ID | Resolution | Status |
+|---|---|---|
+| `FINAL-01` | Kept end-session dialog open on deletion failure, rendered visible `role="alert"` error (`cleanupWarning`), added `Retry Withdrawal`, avoided false withdrawal confirmation | **PASS** (`finalHardening.test.jsx`) |
+| `FINAL-02` | `removeStoredKey` attempts `localStorage.removeItem` directly without write-probe gating and verifies removal; all non-`ok` results preserve unconfirmed warning | **PASS** (`finalHardening.test.jsx`) |
+| `FINAL-03` | `validateSessionRecord` requires `questionnaire.status === 'completed'` with valid SUS/TLX data for `completed` sessions while supporting `incomplete`/`abandoned`/`invalidated` without it | **PASS** (`finalHardening.test.jsx`) |
+| `FINAL-04` | Checks restored `active_session.trialId` against finalized history before restoring; prevents reopening saved questionnaire and warns if stale key cleanup fails | **PASS** (`finalHardening.test.jsx`) |
+
+## Release Approval & Manual Acceptance (`v1.0.0`, 2026-12-26)
+
+- Release candidate `349a5393a817c7b58a735496d119f830add4fecd` approved by project owner and merged into `main`.
+- User-reported manual acceptance walkthrough completed for Mode A, Mode B, Context Recovery Panel, questionnaires, Evaluation Lab, and browser checks with no issues observed.
+- Demonstration records remain strictly excluded from formal research findings.
+- Public GitHub Pages deployment, repository visibility changes, and license selection remain gated on explicit user approval.

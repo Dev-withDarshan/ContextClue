@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project intends to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) once releases begin.
 
+## [1.0.0] - 2026-12-26
+
+Final approved release merged to `main` from `feat/milestone-8-release-preparation` (`349a539`).
+
+### Added / Fixed (Final Targeted Hardening — `FINAL-01`–`FINAL-04`)
+
+- **FINAL-01:** Visible `role="alert"` error message (`cleanupWarning`) and `Retry Withdrawal` flow when active-session deletion throws during withdrawal.
+- **FINAL-02:** Direct `localStorage.removeItem` deletion verification in `removeStoredKey` independent of write-availability probes; handles `unavailable` and `remove_failed` honestly without confirming unverified withdrawal.
+- **FINAL-03:** Strict `validateSessionRecord` requirement that `status: 'completed'` records contain a completed questionnaire (`questionnaire.status === 'completed'`) with valid SUS & Raw NASA-TLX data, while allowing `incomplete`, `abandoned`, and `invalidated` records without completed questionnaires.
+- **FINAL-04:** Checks restored `active_session.trialId` against finalized evaluation history to prevent reopening an already-saved trial/questionnaire and warns if stale key cleanup fails.
+- Added `src/test/finalHardening.test.jsx` (`64/64` tests passing across `16` suites).
+- User-reported manual acceptance walkthrough completed for Mode A, Mode B, Context Recovery Panel, questionnaires, Evaluation Lab, and browser checks with no issues observed. Demo records remain strictly excluded from formal research findings.
+
 ## [Unreleased]
 
 ### Added

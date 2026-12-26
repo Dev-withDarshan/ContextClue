@@ -3,7 +3,7 @@
 **Design and Usability Evaluation of an Interruption-Resilient Interface for Multi-Step Digital Tasks**  
 Course: `BITE311L` — Human Computer Interaction · Protocol Version: `1.1`
 
-> **Status:** Milestone 8 Release Candidate (`feat/milestone-8-release-preparation`) — **52/52 automated tests passing (2 consecutive runs)**, **0 ESLint errors/warnings**, **0 npm vulnerabilities**, **clean `npm ci`**. Pending external final audit & real participant data collection. *No participant data or usability scores have been fabricated.*
+> **Status:** Released **`v1.0.0`** on `main` (from approved release candidate `349a539`) — **64/64 automated tests passing (16 suites)**, **0 ESLint errors/warnings**, **0 npm vulnerabilities**, **clean `npm ci`**, and **user-reported manual acceptance walkthrough passed** across Mode A, Mode B, Context Recovery Panel, questionnaires, Evaluation Lab, and browser checks. *Demo records are strictly excluded from formal research findings. No real formal participant study data or usability scores have been collected or fabricated.*
 
 ## Key Features
 
