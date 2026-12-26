@@ -15,10 +15,10 @@
 | INIT-001 | Medium | Requirements & Syllabus | **Resolved** | Official `BITE311L` v1.0 syllabus mapped verbatim (CO1–CO5, Modules 1–8) and Milestone 1 planning corrections verified in Audit 02. |
 | INIT-002 | Low | Version Control | **Resolved** | Git `user.name` and `user.email` configured locally for `D:\ContextClue` only (`--local`); global config untouched. |
 | INIT-003 | Low | GitHub Integration | **Resolved** | `main` and annotated tag `v0.0.1` pushed and independently verified via `git ls-remote origin` (`b8e5f5aebc3383acd6d567d26c32616b67c9ee7b`). |
-| M2-001 | High (Dev-Only) | Dependencies | **Open (Needs Approval)** | `npm audit --omit=dev` = `0` vulnerabilities. `5` dev-only in `vitest@3.2.7` / `jsdom@26.1.0` with no non-breaking patch; breaking upgrades (`vitest@5.1.2`, `jsdom@31.3.0`) withheld pending approval. |
-| M2-002 | Medium | Verification | **Partial (`NOT VERIFIED` interactive)** | 6 genuine desktop (`1440×900`) and narrow (`500×812`) Chrome screenshots captured & inspected in `docs/screenshots/`. True `375px` Device Mode, live keyboard Tab, back/forward, and console stream still require interactive DevTools. |
-| M2-003 | Low | Test Environment | **Resolved (Workaround)** | Node 26 experimental `localStorage` shadowing handled via test-only shim in `src/test/setup.js`. |
-| M2-004 | Informational | Dependencies | **Open (Informational)** | Deprecation notices for `eslint@9.39.5` / `whatwg-encoding@3.1.1` and `esbuild@0.25.12` postinstall script notice. |
+| M2-001 | High (Dev-Only) | Dependencies | **Resolved** | Controlled upgrade to `vitest@^5.1.2` and `jsdom@^31.3.0` (no `--force`). Both full `npm.cmd audit` and `npm.cmd audit --omit=dev` now report `found 0 vulnerabilities`. |
+| M2-002 | Medium | Verification | **Partial (`NOT VERIFIED` interactive)** | 6 genuine desktop (`1440×900`) and narrow (`500×812`) Chrome screenshots captured & inspected in `docs/screenshots/`. Manual checklist added for `375px`/`390px`, live Tab/skip link, back/forward, and console. |
+| M2-003 | Low | Test Environment | **Resolved** | Node 26 experimental `localStorage` shadowing warning eliminated after upgrading to `vitest@5.1.2` / `jsdom@31.3.0` (safe shim retained in `src/test/setup.js`). |
+| M2-004 | Informational | Dependencies | **Open (Informational)** | Deprecation notice for `eslint@9.39.5` and `esbuild@0.25.12` postinstall script notice (`whatwg-encoding` deprecation removed by upgrade). |
 | M2-005 | Low | Dev Server | **Resolved** | Added `server.watch.ignored` in `vite.config.js` to prevent `EBUSY` crashes on `.tmp/`. |
 | M2-006 | Low | Responsive UI | **Resolved** | Fixed mobile header nav stacking, `min-width: 0` container guards, and `.panel-header-row` wrapping. |
 

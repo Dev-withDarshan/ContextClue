@@ -138,7 +138,35 @@ npm.cmd audit        # Read-only dependency audit (do NOT use --force)
 | `parse5` | No (via `jsdom`) | High | `GHSA-wp8c-jm64-5g84` (CWE-248) | DoS on crafted low-surrogate HTML; zero in production. | Fixed in `jsdom@31.3.0` (breaking) |
 
 - **Non-breaking check:** Latest `vitest@3.x` is `3.2.7` and latest `jsdom@26.x` is `26.1.0` — **no non-breaking patch versions exist**.
-- **Safe remediation strategy (pending approval):** Keep `package-lock.json` pinned for M2 review (zero production exposure). If the reviewer approves breaking dev-only upgrades, upgrade `vitest` to `^5.1.2` and `jsdom` to `^31.3.0` in a dedicated branch/commit and re-run `npm ci`, `lint`, `test`, `build`, and `audit`. Do **not** run `npm audit fix --force`.
+- **Safe remediation strategy (applied in §8 below):** Upgraded `vitest` to `^5.1.2` and `jsdom` to `^31.3.0` with user approval (no `--force`).
+
+---
+
+## 8. Controlled Security Upgrade Verification (`M2-001` Resolved)
+
+- **Rollback checkpoint:** Commit `7a67424` (`vitest: ^3.2.0` / `jsdom: ^26.1.0`, `241` packages).
+- **Compatibility verified before upgrading:**
+  - `vitest@5.1.2`: `node: ^22.12.0 || ^24.0.0 || >=26.0.0` (matches `v26.15.1`), `vite: ^6.4.0 || ^7.0.0 || ^8.0.0` (matches `vite@6.4.6`).
+  - `jsdom@31.3.0`: `node: ^22.22.2 || ^24.15.0 || >=26.0.0` (matches `v26.15.1`).
+- **Command used (no `--force`):** `npm.cmd install -D vitest@^5.1.2 jsdom@^31.3.0 --no-audit --no-fund` (`added 11, removed 37, changed 23`; total `241 → 215` packages).
+- **Verification suite results:**
+  - `npm.cmd ci --no-audit --no-fund`: **PASS** (`added 215 packages in 7s`, exit `0`)
+  - `npm.cmd run lint`: **PASS** (`0` errors, `0` warnings, exit `0`)
+  - `npm.cmd test`: **PASS** (`RUN v5.1.2`, `Test Files 1 passed (1)`, `Tests 3 passed (3)` in `119ms`, exit `0`; Node 26 `localStorage` warning gone)
+  - `npm.cmd run build`: **PASS** (`vite v6.4.6`, `41 modules`, `dist/assets/index-DLYXWpL-.css 9.56 kB`, `dist/assets/index-ljItITIM.js 236.62 kB`, `built in 717ms`, exit `0`)
+  - Full `npm.cmd audit`: **PASS (`found 0 vulnerabilities`, exit `0`)**
+  - Production `npm.cmd audit --omit=dev`: **PASS (`found 0 vulnerabilities`, exit `0`)**
+- **Residual findings:** None (`0` vulnerabilities). Only informational notices remain (`eslint@9.39.5` deprecation and `esbuild@0.25.12` postinstall script notice; `whatwg-encoding@3.1.1` deprecation resolved by upgrade).
+- **Interactive browser verification status:** `chrome_devtools` MCP remained unavailable, and Windows headless Chrome enforces a `500px` minimum viewport width. The following remain **`NOT VERIFIED`** pending quick manual verification:
+
+### Manual Verification Checklist (Run `start-dev.cmd` → `http://127.0.0.1:5173/`)
+
+1. Open Chrome DevTools Device Mode at **`375×812`** and **`390×812`**: check all 4 routes have no horizontal overflow and clean stacked header/buttons.
+2. Press `Tab` from the address bar/top of page: verify **"Skip to main content"** appears visibly, then `Tab` across nav links and buttons checking visible blue focus outlines.
+3. Navigate `Overview → Run Task → Evaluation Lab → Methodology`, click browser **Back** and **Forward** buttons, and verify route + active `aria-current="page"` update cleanly.
+4. Enter an invalid hash URL (e.g., `http://127.0.0.1:5173/#/unknown`) and confirm it safely falls back to `Overview`.
+5. Open Chrome DevTools **Console** tab and confirm `0` runtime errors.
+6. Enable **"Emulate CSS media feature prefers-reduced-motion: reduce"** in DevTools Rendering tab and verify transitions drop to instant.
 
 ### B. Toolchain Verification (Official LTS Confirmed)
 
