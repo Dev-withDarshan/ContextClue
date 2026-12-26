@@ -21,9 +21,9 @@
 
 ## Milestone Log
 
-### Milestone 0 — Initial Workspace Audit & Repository Preparation (2026-12-26)
+### Milestone 0 — Initial Workspace Audit & Repository Preparation (2026-12-26) — **COMPLETED**
 
-- **Implementation summary:** Inspected `D:\ContextClue` (confirmed empty), checked Git and GitHub CLI availability/auth, initialized local Git repository on `main`, created `.gitignore`, and established the governance documentation structure. No application code written.
+- **Implementation summary:** Inspected `D:\ContextClue` (confirmed empty), initialized local Git repository on `main`, configured local-only Git author identity, created `.gitignore` and baseline governance documentation, committed and tagged `v0.0.1`, and synchronized with GitHub (`https://github.com/Dev-withDarshan/ContextClue`). No application code written.
 - **Files changed:**
   - `.gitignore`
   - `README.md`
@@ -38,9 +38,9 @@
   - `docs/audits/01_INITIAL_WORKSPACE_AUDIT.md`
 - **Test results:** N/A (documentation and repository initialization only; no application code or automated test suite exists yet).
 - **Known limitations:**
-  - Project requirements, problem statement, syllabus, and course outcomes have not yet been supplied.
+  - Project requirements, problem statement, syllabus, and course outcomes have not yet been supplied (`INIT-001`).
   - GitHub CLI (`gh`) is not installed on this machine; standard HTTPS Git is used for synchronization.
   - Local Git author identity uses `Dev-withDarshan` and the privacy-preserving GitHub noreply email (`Dev-withDarshan@users.noreply.github.com`); update locally via `git config --local user.email` if a different email is preferred.
-- **Audit findings:** Recorded in `docs/audits/01_INITIAL_WORKSPACE_AUDIT.md` (`INIT-001` remains open pending requirements; `INIT-002` resolved via local Git config; `INIT-003` updated with confirmed remote URL).
-- **Git commit hash:** See `git log -1 --oneline` / tag `v0.0.1` (a commit cannot record its own SHA inside its own tree).
-- **GitHub synchronization status:** Configured for `https://github.com/Dev-withDarshan/ContextClue` (`main`, tag `v0.0.1`); verify via `git ls-remote origin`.
+- **Audit findings:** Recorded in `docs/audits/01_INITIAL_WORKSPACE_AUDIT.md` (`INIT-001` open pending requirements; `INIT-002` resolved via local Git config; `INIT-003` resolved and verified via `git ls-remote origin`).
+- **Git commit hash:** `b8e5f5aebc3383acd6d567d26c32616b67c9ee7b` (tagged `v0.0.1`, tag object `2186b285a097504ef112a14438dd1a5cd70682b1`; dereferenced `v0.0.1^{}` matches `b8e5f5aebc3383acd6d567d26c32616b67c9ee7b`).
+- **GitHub synchronization status:** **PASS (Verified)** — `main` tracks `origin/main` at `https://github.com/Dev-withDarshan/ContextClue`; local and remote `HEAD`, `refs/heads/main`, and annotated tag `v0.0.1` match. Original `v0.0.1` tag preserved without moving or overwriting.

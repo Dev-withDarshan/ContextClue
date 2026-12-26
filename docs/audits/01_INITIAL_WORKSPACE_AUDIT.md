@@ -52,20 +52,25 @@
   ```
   (Or use a GitHub noreply email address if preferred for privacy.)
 - **Verification procedure:** Run `git config --get user.name` and `git config --get user.email`, then commit the staged governance files.
-- **Current status:** Open.
+- **Current status:** Resolved — `git config --local` configured for `D:\ContextClue` only; global Git configuration untouched.
 
 ### INIT-003 — GitHub CLI Unavailable & Remote Pending Approval
 - **Severity:** Low
 - **Affected component:** GitHub synchronization workflow
-- **Description:** GitHub CLI (`gh`) is not installed, and no remote URL is configured.
-- **Root cause:** `gh` is not present in `PATH`, and remote creation intentionally awaits user confirmation of account and visibility.
-- **Impact:** Repository cannot yet be created or pushed via `gh`.
-- **Recommended solution:** User confirms target GitHub account and visibility (`public` vs `private`). Either install and authenticate `gh` (`winget install --id GitHub.cli` then `gh auth login`), or create the empty repository `ContextClue` on GitHub and provide the remote URL.
-- **Verification procedure:** Confirm `git remote -v` points to the approved repository and initial commit is pushed to `origin main`.
-- **Current status:** Open.
+- **Description:** GitHub CLI (`gh`) is not installed, and no remote URL was initially configured.
+- **Root cause:** `gh` is not present in `PATH`, and remote creation intentionally awaited user confirmation.
+- **Impact:** Initially prevented automated remote synchronization via `gh`.
+- **Recommended solution:** Authenticate via HTTPS Git Credential Manager and push `main` and `v0.0.1` to `https://github.com/Dev-withDarshan/ContextClue`.
+- **Verification procedure:** Confirm `git ls-remote origin` matches local `HEAD` and dereferenced `v0.0.1^{}`, and `git branch -vv` shows `main` tracking `origin/main`.
+- **Current status:** Resolved (2026-12-26) — independently verified:
+  - Remote `refs/heads/main` and `HEAD`: `b8e5f5aebc3383acd6d567d26c32616b67c9ee7b`
+  - Remote tag object `refs/tags/v0.0.1`: `2186b285a097504ef112a14438dd1a5cd70682b1`
+  - Dereferenced tag commit `refs/tags/v0.0.1^{}`: `b8e5f5aebc3383acd6d567d26c32616b67c9ee7b`
+  - Local branch `main` tracks `origin/main`; working tree clean.
+  - Original `v0.0.1` tag preserved intact.
 
 ## 4. Approval Gate Status
 
-- **Ready for application implementation?** **NO** — awaiting Phase 1 requirements and Phase 2 architecture approval.
-- **Ready for initial local commit?** **Yes** — resolved locally in Milestone 0 completion (`INIT-002`).
-- **Ready for GitHub push?** Remote `https://github.com/Dev-withDarshan/ContextClue` confirmed reachable and empty (`INIT-003`); authentication status verified during push.
+- **Ready for application implementation?** **NO** — awaiting Phase 1 requirements and Phase 2 architecture approval (`INIT-001`).
+- **Ready for initial local commit?** **Completed** — commit `b8e5f5aebc3383acd6d567d26c32616b67c9ee7b` (`INIT-002` resolved).
+- **Ready for GitHub push?** **Completed & Verified** — `main` and `v0.0.1` synchronized with `https://github.com/Dev-withDarshan/ContextClue` (`INIT-003` resolved).

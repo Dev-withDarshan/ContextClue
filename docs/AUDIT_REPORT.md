@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | INIT-001 | Medium | Requirements | Open | Project requirements, problem statement, syllabus, and course outcomes not yet provided. |
 | INIT-002 | Low | Version Control | Resolved | Git `user.name` and `user.email` configured locally for `D:\ContextClue` only (`--local`); global config untouched. |
-| INIT-003 | Low | GitHub Integration | In Progress | Remote URL `https://github.com/Dev-withDarshan/ContextClue` confirmed and reachable; `gh` CLI not installed (standard HTTPS Git used for push). |
+| INIT-003 | Low | GitHub Integration | Resolved | `main` and annotated tag `v0.0.1` pushed and independently verified via `git ls-remote origin` (`b8e5f5aebc3383acd6d567d26c32616b67c9ee7b`). |
 
 ## Phase 6 Audit Scope (Pending Implementation)
 
