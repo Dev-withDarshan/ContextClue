@@ -79,6 +79,7 @@ describe('TrialRunner Mode A vs Mode B interruption & recovery', () => {
       STORAGE_KEYS.ACTIVE_SESSION,
       JSON.stringify({
         schemaVersion: 1,
+        protocolVersion: '1.1',
         trialId: 'trial_reload_test',
         mode: 'B',
         scenarioId: 'S1',

@@ -92,6 +92,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Added `src/test/m7Audit.test.jsx` (`50/50` ×2 consecutive Vitest runs passing).
 - Added `docs/audits/08_MILESTONE_7_INDEPENDENT_AUDIT_REMEDIATION.md`.
 
+### Added (Milestone 8 — `feat/milestone-8-release-preparation`)
+
+- Configured `base: './'` in `vite.config.js` and manual `.github/workflows/deploy-pages.yml` for GitHub Pages subpath readiness.
+- Added `src/test/m8EndToEnd.test.jsx` (`52/52` ×2 consecutive Vitest runs passing after clean `npm ci`).
+- Added 5 research protocol documents (`docs/research/`) and 9 academic documentation files (`FINAL_PROJECT_REPORT.md`, `TECHNICAL_DOCUMENTATION.md`, `ALGORITHM_EXPLANATION.md`, `USER_MANUAL.md`, `DEMO_GUIDE.md`, `VIVA_GUIDE.md` with 52 Q&As, `PRESENTATION_OUTLINE.md`, `HCI_CONCEPTS_EXPLAINED.md`, `LIMITATIONS_AND_FUTURE_WORK.md`).
+- Added `docs/audits/09_FINAL_PROJECT_AUDIT.md` with full `IA-001`–`IA-027` traceability matrix and refreshed `README.md`.
+- Applied final release-candidate corrective patch (`RC-001`–`RC-009`): standardized `USD 200` checkpoint enforcement, 3-choice withdrawal dialog, comprehensive active-session validation & recovery screen, Quick Demo conflict handling, mounted `TrialRunner` across surface switches, strict status-specific record validation, canonical idempotent saves + ambiguous duplicate rejection, honest cleanup failure warnings, and explicit `errorCode` validation telemetry (`60/60` ×2 Vitest runs passing).
+
 ### Removed
 
 - None.

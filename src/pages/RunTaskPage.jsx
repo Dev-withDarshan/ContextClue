@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { SCENARIO_LIST, SCENARIOS } from '../data/scenarios.js';
 import { TaskWorkspace } from '../components/task/TaskWorkspace.jsx';
 import { TrialRunner } from '../components/trial/TrialRunner.jsx';
@@ -10,11 +10,9 @@ export function RunTaskPage({ initialDemoMode = null, onClearDemo = null }) {
   const memoryDraftsRef = useRef({});
   const scenario = SCENARIOS[selectedId] || SCENARIOS.S1;
 
-  useEffect(() => {
-    if (initialDemoMode) {
-      setSurface('trial');
-    }
-  }, [initialDemoMode]);
+  // RC-005: Keep TrialRunner mounted across surface switches so switching to Practice Form
+  // never causes a false component-remount page-reload invalidation.
+  const effectiveSurface = initialDemoMode ? 'trial' : surface;
 
   const handleSelectScenario = (nextId) => {
     setSelectedId(nextId);
@@ -43,10 +41,10 @@ export function RunTaskPage({ initialDemoMode = null, onClearDemo = null }) {
           <div className="stack-sm">
             <p className="page-eyebrow">Task Workspace</p>
             <h1>
-              {surface === 'trial' ? 'Guided Interruption Session' : scenario.title}
+              {effectiveSurface === 'trial' ? 'Guided Interruption Session' : scenario.title}
             </h1>
             <p className="page-lead">
-              {surface === 'trial'
+              {effectiveSurface === 'trial'
                 ? 'Run a controlled session using the shared four-step request workspace.'
                 : scenario.contextSummary}
             </p>
@@ -55,16 +53,16 @@ export function RunTaskPage({ initialDemoMode = null, onClearDemo = null }) {
           <div className="scenario-switch" role="group" aria-label="Workspace mode">
             <button
               type="button"
-              className={`segment-btn ${surface === 'practice' ? 'segment-btn-active' : ''}`.trim()}
-              aria-pressed={surface === 'practice'}
+              className={`segment-btn ${effectiveSurface === 'practice' ? 'segment-btn-active' : ''}`.trim()}
+              aria-pressed={effectiveSurface === 'practice'}
               onClick={() => handleSurfaceChange('practice')}
             >
               Practice Form
             </button>
             <button
               type="button"
-              className={`segment-btn ${surface === 'trial' ? 'segment-btn-active' : ''}`.trim()}
-              aria-pressed={surface === 'trial'}
+              className={`segment-btn ${effectiveSurface === 'trial' ? 'segment-btn-active' : ''}`.trim()}
+              aria-pressed={effectiveSurface === 'trial'}
               onClick={() => handleSurfaceChange('trial')}
             >
               Guided Session
@@ -72,7 +70,7 @@ export function RunTaskPage({ initialDemoMode = null, onClearDemo = null }) {
           </div>
         </div>
 
-        {surface === 'practice' ? (
+        {effectiveSurface === 'practice' ? (
           <div className="scenario-switch" role="group" aria-label="Choose task scenario">
             {SCENARIO_LIST.map((item) => {
               const active = item.id === selectedId;
@@ -92,16 +90,17 @@ export function RunTaskPage({ initialDemoMode = null, onClearDemo = null }) {
         ) : null}
       </section>
 
-      {surface === 'trial' ? (
+      <div hidden={effectiveSurface !== 'trial'}>
         <TrialRunner initialDemoMode={initialDemoMode} onClearDemo={onClearDemo} />
-      ) : (
+      </div>
+      <div hidden={effectiveSurface !== 'practice'}>
         <TaskWorkspace
           key={scenario.id}
           scenario={scenario}
           memoryDrafts={memoryDraftsRef.current}
           onMemoryDraftChange={handleMemoryDraftChange}
         />
-      )}
+      </div>
     </div>
   );
 }

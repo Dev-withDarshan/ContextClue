@@ -21,7 +21,8 @@ import {
   SESSION_TYPES,
   TRIAL_STATES,
   transitionTrialState,
-  triggerFileDownload
+  triggerFileDownload,
+  VALID_EVENT_TYPE_SET
 } from '../../engine/index.js';
 import {
   loadEvaluationSessions,
@@ -30,10 +31,10 @@ import {
   saveEvaluationSession,
   STORAGE_KEYS,
   STORAGE_SCHEMA_VERSION,
+  validateDraftShape,
   writeStoredJson
 } from '../../state/storage.js';
 import { Button } from '../common/Button.jsx';
-import { ConfirmDialog } from '../common/ConfirmDialog.jsx';
 import { NoticeBanner } from '../common/NoticeBanner.jsx';
 import { QuestionnaireForm } from '../evaluation/QuestionnaireForm.jsx';
 import { InterruptionOverlay } from '../interruption/InterruptionOverlay.jsx';
@@ -41,22 +42,61 @@ import { ContextRecoveryPanel } from '../recovery/ContextRecoveryPanel.jsx';
 import { TaskWorkspace } from '../task/TaskWorkspace.jsx';
 
 const DEFAULT_MIN_INTERRUPTION_SEC = 10;
+const REQUIRED_INITIAL_QUOTE = 200;
+const VALID_TRIAL_STATE_SET = new Set(Object.values(TRIAL_STATES));
 
-function readSavedActiveTrial() {
-  const res = readStoredJson(STORAGE_KEYS.ACTIVE_SESSION, null, (val) => {
-    const valid =
-      val !== null &&
-      typeof val === 'object' &&
-      !Array.isArray(val) &&
-      val.schemaVersion === STORAGE_SCHEMA_VERSION &&
-      (val.mode === 'A' || val.mode === 'B') &&
-      Boolean(SCENARIOS[val.scenarioId]) &&
-      typeof val.trialId === 'string' &&
-      val.liveEnv &&
-      typeof val.liveEnv === 'object';
-    return { valid, reason: valid ? 'ok' : 'invalid_trial' };
-  });
-  return res.ok && res.value ? res.value : null;
+function isPlainObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+/**
+ * RC-003: Comprehensive validation of restored active-session payload
+ * so malformed drafts (e.g., draftSnapshot.stepIndex = 99) never crash TaskWorkspace.
+ */
+function validateActiveSessionPayload(val) {
+  if (!isPlainObject(val)) return { valid: false, reason: 'invalid_shape' };
+  if (val.schemaVersion !== STORAGE_SCHEMA_VERSION) return { valid: false, reason: 'unsupported_schema' };
+  if (val.protocolVersion !== PROTOCOL_VERSION) return { valid: false, reason: 'unsupported_protocol' };
+  if (typeof val.trialId !== 'string' || !val.trialId.trim()) return { valid: false, reason: 'missing_trial_id' };
+  if (val.mode !== 'A' && val.mode !== 'B') return { valid: false, reason: 'invalid_mode' };
+  if (!SCENARIOS[val.scenarioId]) return { valid: false, reason: 'invalid_scenario' };
+  if (!VALID_TRIAL_STATE_SET.has(val.state)) return { valid: false, reason: 'invalid_state' };
+  if (!isPlainObject(val.liveEnv) || typeof val.liveEnv.unitCap !== 'number') {
+    return { valid: false, reason: 'invalid_env' };
+  }
+  if (val.draftSnapshot !== null && val.draftSnapshot !== undefined) {
+    const snap = val.draftSnapshot;
+    const draftCheck = validateDraftShape(
+      {
+        schemaVersion: STORAGE_SCHEMA_VERSION,
+        scenarioId: val.scenarioId,
+        stepIndex: snap.stepIndex,
+        values: snap.values || {},
+        status: snap.status || 'in_progress'
+      },
+      val.scenarioId
+    );
+    if (!draftCheck.valid) return { valid: false, reason: `invalid_draft_${draftCheck.reason}` };
+    if (
+      snap.visitedMaxStep !== undefined &&
+      (!Number.isInteger(snap.visitedMaxStep) || snap.visitedMaxStep < 0 || snap.visitedMaxStep > 3)
+    ) {
+      return { valid: false, reason: 'invalid_visited_step' };
+    }
+  }
+  if (val.events !== undefined) {
+    if (!Array.isArray(val.events)) return { valid: false, reason: 'invalid_events' };
+    for (const evt of val.events) {
+      if (!evt || typeof evt.eventId !== 'string' || !VALID_EVENT_TYPE_SET.has(evt.type)) {
+        return { valid: false, reason: 'invalid_event' };
+      }
+    }
+  }
+  return { valid: true, reason: 'ok' };
+}
+
+function readActiveTrialCheck() {
+  return readStoredJson(STORAGE_KEYS.ACTIVE_SESSION, null, validateActiveSessionPayload);
 }
 
 export function TrialRunner({
@@ -64,6 +104,16 @@ export function TrialRunner({
   initialDemoMode = null,
   onClearDemo = null
 }) {
+  const initialReadRef = useRef(null);
+  if (initialReadRef.current === null) {
+    initialReadRef.current = readActiveTrialCheck();
+  }
+
+  const [corruptActivePayload, setCorruptActivePayload] = useState(() => {
+    const r = initialReadRef.current;
+    return !r.ok && r.reason !== 'empty' && r.reason !== 'unavailable' ? r.reason : null;
+  });
+
   const [setupParticipantId, setSetupParticipantId] = useState(initialDemoMode ? 'DEMO1' : 'P01');
   const [setupSessionType, setSetupSessionType] = useState(SESSION_TYPES.DEMO);
   const [setupConsent, setSetupConsent] = useState(false);
@@ -71,13 +121,34 @@ export function TrialRunner({
   const [setupScenarioId, setSetupScenarioId] = useState('S1');
   const [setupError, setSetupError] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
-  const [saveFailure, setSaveFailure] = useState(null); // IA-019: preserves record on save failure
+  const [cleanupWarning, setCleanupWarning] = useState(() => {
+    const r = initialReadRef.current;
+    if (r.ok && r.value) {
+      const historyRes = loadEvaluationSessions();
+      const history = Array.isArray(historyRes.value) ? historyRes.value : [];
+      if (history.some((s) => s.sessionId === r.value.trialId)) {
+        const cleaned = removeStoredKey(STORAGE_KEYS.ACTIVE_SESSION);
+        if (!cleaned.ok) {
+          return 'A previously finalized active session could not be removed from browser storage. Clear site storage manually before starting another session.';
+        }
+      }
+    }
+    return '';
+  });
+  const [saveFailure, setSaveFailure] = useState(null);
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
   const [demoConflict, setDemoConflict] = useState(false);
 
   const [trial, setTrial] = useState(() => {
-    const saved = readSavedActiveTrial();
-    if (!saved) return null;
+    const r = initialReadRef.current;
+    if (!r.ok || !r.value) return null;
+    const saved = r.value;
+    // FINAL-04: Never reopen an already-finalized active session or duplicate its questionnaire
+    const historyRes = loadEvaluationSessions();
+    const history = Array.isArray(historyRes.value) ? historyRes.value : [];
+    if (history.some((s) => s.sessionId === saved.trialId)) {
+      return null;
+    }
     const inFlight =
       saved.state === TRIAL_STATES.ACTIVE ||
       saved.state === TRIAL_STATES.INTERRUPTED ||
@@ -91,18 +162,24 @@ export function TrialRunner({
       : saved;
   });
 
-  // IA-025: Never silently restore a formal trial when launching a Quick Demo
+  // RC-004: Trigger conflict on ANY active session mismatch when launching Quick Demo
+  // (including Mode B Demo vs existing Mode A Demo), and never reopen after user chooses Resume/Cancel.
+  const handledDemoIntentRef = useRef(null);
   useEffect(() => {
-    if (initialDemoMode && trial && !trial.isDemo) {
-      setDemoConflict(true);
-    } else {
-      setDemoConflict(false);
+    if (!initialDemoMode) {
+      handledDemoIntentRef.current = null;
+      return;
     }
-  }, [initialDemoMode, trial]);
-
-  // Keep setup mode synced with demo launch when no active trial exists
-  useEffect(() => {
-    if (!trial && initialDemoMode) {
+    if (handledDemoIntentRef.current === initialDemoMode) return;
+    if (trial) {
+      const modeMismatch = trial.mode !== initialDemoMode;
+      const typeMismatch = !trial.isDemo;
+      if (modeMismatch || typeMismatch) {
+        handledDemoIntentRef.current = initialDemoMode;
+        setDemoConflict(true);
+      }
+    } else {
+      handledDemoIntentRef.current = initialDemoMode;
       setSetupSessionType(SESSION_TYPES.DEMO);
       setSetupParticipantId('DEMO1');
       setSetupMode(initialDemoMode === 'B' ? 'B' : 'A');
@@ -112,7 +189,8 @@ export function TrialRunner({
 
   const [focusRequest, setFocusRequest] = useState(null);
   const [showRecoveryPanel, setShowRecoveryPanel] = useState(() => {
-    const saved = readSavedActiveTrial();
+    const r = initialReadRef.current;
+    const saved = r.ok ? r.value : null;
     return Boolean(saved && saved.mode === 'B' && saved.state === TRIAL_STATES.RETURNED && !saved.recoveryDismissed);
   });
 
@@ -134,7 +212,6 @@ export function TrialRunner({
         }
   );
 
-  // IA-024: Reset informed consent whenever participant ID or session type changes
   const handleParticipantIdChange = (nextVal) => {
     setSetupParticipantId(nextVal);
     setSetupConsent(false);
@@ -164,7 +241,6 @@ export function TrialRunner({
       const nextStateUpdate = { ...prev, events: nextEvents };
 
       if (prev.state === TRIAL_STATES.RETURNED && !timingsRef.current.timingInvalidated) {
-        // IA-022: Equivalent resumption-lag stop condition in BOTH modes
         if (
           isResumptionStopEvent(evt, {
             impactedFieldIds: ['unitCost'],
@@ -243,6 +319,7 @@ export function TrialRunner({
 
     setSetupError('');
     setSavedNotice('');
+    setCleanupWarning('');
     setSaveFailure(null);
     const scenario = SCENARIOS[chosenScenarioId];
     const trialId = `trial_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -285,6 +362,7 @@ export function TrialRunner({
       mutationApplied: false,
       interruptionTriggered: false,
       interruptionCompleted: false,
+      checkpointValue: null,
       lookupResponse: '',
       capsule: null,
       changes: [],
@@ -302,7 +380,7 @@ export function TrialRunner({
   };
 
   const triggerInterruption = useCallback(
-    (sourceFieldId = null) => {
+    (sourceFieldId = null, committedValue = null) => {
       if (!trial || interruptionTriggeredRef.current) return;
       if (trial.state !== TRIAL_STATES.ACTIVE) return;
 
@@ -356,6 +434,7 @@ export function TrialRunner({
           ...prev,
           state: transitionTrialState(prev.state, TRIAL_STATES.INTERRUPTED),
           interruptionTriggered: true,
+          checkpointValue: committedValue !== null ? Number(committedValue) : prev.checkpointValue,
           mutationApplied: mutationAppliedRef.current,
           liveEnv: nextEnv,
           capsule,
@@ -370,6 +449,7 @@ export function TrialRunner({
     [trial]
   );
 
+  // RC-001: In Pilot/Formal mode, enforce the standardized USD 200 initial quote before triggering interruption
   const handleCommittedField = useCallback(
     ({ stepIndex, fieldId, value }) => {
       if (!trial || trial.state !== TRIAL_STATES.ACTIVE) return;
@@ -386,7 +466,10 @@ export function TrialRunner({
         value !== undefined &&
         value !== null
       ) {
-        triggerInterruption(fieldId);
+        if (!trial.isDemo && Number(value) !== REQUIRED_INITIAL_QUOTE) {
+          return;
+        }
+        triggerInterruption(fieldId, value);
       }
     },
     [trial, triggerInterruption]
@@ -493,8 +576,8 @@ export function TrialRunner({
     const validationErrors = events.filter((e) => e.type === EVENT_TYPES.VALIDATION_ERROR).length;
     const t = trial.computedTimings || {};
 
-    // IA-017: Missed required interruption invalidates formal/pilot trial
     const missedInterruption = !trial.isDemo && !trial.interruptionTriggered;
+    const wrongCheckpoint = !trial.isDemo && trial.checkpointValue !== REQUIRED_INITIAL_QUOTE;
     const timingInvalidated = Boolean(trial.timingInvalidated || t.timingInvalidated);
     const questionnaireSkipped = questionnaire?.status !== 'completed';
 
@@ -505,11 +588,13 @@ export function TrialRunner({
       if (missedInterruption) {
         finalStatus = SESSION_STATUSES.INVALIDATED;
         exclusionReason = 'missed_required_interruption';
+      } else if (wrongCheckpoint) {
+        finalStatus = SESSION_STATUSES.INVALIDATED;
+        exclusionReason = 'checkpoint_value_mismatch';
       } else if (timingInvalidated) {
         finalStatus = SESSION_STATUSES.INVALIDATED;
         exclusionReason = 'page_reload_during_trial';
       } else if (questionnaireSkipped) {
-        // IA-018: Skipping questionnaire saves as incomplete (never eligible completed!)
         finalStatus = SESSION_STATUSES.INCOMPLETE;
         exclusionReason = 'questionnaire_skipped';
       }
@@ -558,37 +643,63 @@ export function TrialRunner({
     };
   };
 
-  // IA-019: Remove active session ONLY after successful save; keep record for Retry/Backup on failure
+  // RC-008: Check active-session cleanup result honestly
+  const clearActiveTrialLocally = (messageOnSuccess) => {
+    const removed = removeStoredKey(STORAGE_KEYS.ACTIVE_SESSION);
+    setShowRecoveryPanel(false);
+    setFocusRequest(null);
+    setTrial(null);
+    latestDraftRef.current = null;
+    interruptionTriggeredRef.current = false;
+    mutationAppliedRef.current = false;
+    if (!removed.ok && removed.reason === 'remove_failed') {
+      setCleanupWarning(
+        'Note: Browser storage could not clear the previous active-session key. Reloading may prompt recovery.'
+      );
+    } else {
+      setCleanupWarning('');
+    }
+    if (messageOnSuccess) {
+      setSavedNotice(messageOnSuccess);
+    }
+    return removed;
+  };
+
   const attemptPersistRecord = (record) => {
     const res = saveEvaluationSession(record);
     if (!res.ok) {
       setSaveFailure({ record, reason: res.reason });
       return;
     }
-    removeStoredKey(STORAGE_KEYS.ACTIVE_SESSION);
     setSaveFailure(null);
-    setShowRecoveryPanel(false);
-    setFocusRequest(null);
-    setTrial(null);
-    latestDraftRef.current = null;
-    interruptionTriggeredRef.current = false;
-    mutationAppliedRef.current = false;
-    setSavedNotice(
+    clearActiveTrialLocally(
       `Session ${record.participantId} (Mode ${record.mode}, ${record.scenarioId}, status: ${record.status}) saved locally.`
     );
   };
 
-  const handleWithdrawDiscard = () => {
-    removeStoredKey(STORAGE_KEYS.ACTIVE_SESSION);
-    setConfirmEndOpen(false);
+  // RC-002 + FINAL-01 + FINAL-02: Genuine withdrawal with visible error feedback on ALL failed removal results
+  const handleWithdrawWithoutSaving = () => {
     setSaveFailure(null);
+    const removed = removeStoredKey(STORAGE_KEYS.ACTIVE_SESSION);
+    if (!removed.ok) {
+      setSavedNotice('');
+      setCleanupWarning(
+        removed.reason === 'unavailable'
+          ? 'Withdrawal could not be confirmed because browser storage is unavailable. Clear site storage manually or retry.'
+          : 'Withdrawal could not be confirmed because browser storage could not remove the saved active-session key. Clear site storage manually or retry.'
+      );
+      setConfirmEndOpen(true);
+      return;
+    }
+    setConfirmEndOpen(false);
     setShowRecoveryPanel(false);
     setFocusRequest(null);
     setTrial(null);
     latestDraftRef.current = null;
     interruptionTriggeredRef.current = false;
     mutationAppliedRef.current = false;
-    setSavedNotice('Session withdrawn — no participant record was retained.');
+    setCleanupWarning('');
+    setSavedNotice('Session withdrawn — no participant record was saved.');
   };
 
   const handleEndAsAbandoned = () => {
@@ -606,6 +717,33 @@ export function TrialRunner({
     latestDraftRef.current = snapshot;
   }, []);
 
+  if (corruptActivePayload) {
+    return (
+      <section className="panel stack-md" aria-labelledby="corrupt-active-heading">
+        <h2 id="corrupt-active-heading">Saved active session could not be restored</h2>
+        <NoticeBanner title="Invalid active session data" tone="warning">
+          A stored active session failed validation (<code>{corruptActivePayload}</code>). To
+          prevent crashes or data corruption, it was not loaded automatically.
+        </NoticeBanner>
+        <div className="actions-row">
+          <Button
+            variant="danger"
+            onClick={() => {
+              const res = removeStoredKey(STORAGE_KEYS.ACTIVE_SESSION);
+              if (res.ok || res.reason === 'unavailable') {
+                setCorruptActivePayload(null);
+              } else {
+                setCleanupWarning('Could not delete corrupt active session from storage.');
+              }
+            }}
+          >
+            Clear Invalid Active Session
+          </Button>
+        </div>
+      </section>
+    );
+  }
+
   if (demoConflict && trial) {
     return (
       <section className="panel stack-md" aria-labelledby="demo-conflict-heading">
@@ -615,23 +753,38 @@ export function TrialRunner({
           Mode {trial.mode}, {trial.scenarioId}). Quick Demo will not overwrite it silently.
         </p>
         <div className="actions-row">
-          <Button variant="primary" onClick={() => setDemoConflict(false)}>
+          <Button
+            variant="primary"
+            onClick={() => {
+              setDemoConflict(false);
+              if (onClearDemo) onClearDemo();
+            }}
+          >
             Resume Existing Session
           </Button>
           <Button
             variant="danger"
             onClick={() => {
-              handleWithdrawDiscard();
+              handleWithdrawWithoutSaving();
               setDemoConflict(false);
+              if (initialDemoMode) {
+                setSetupSessionType(SESSION_TYPES.DEMO);
+                setSetupParticipantId('DEMO1');
+                setSetupMode(initialDemoMode === 'B' ? 'B' : 'A');
+              }
             }}
           >
             Discard Existing &amp; Setup Demo
           </Button>
-          {onClearDemo ? (
-            <Button variant="ghost" onClick={() => { onClearDemo(); setDemoConflict(false); }}>
-              Cancel
-            </Button>
-          ) : null}
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setDemoConflict(false);
+              if (onClearDemo) onClearDemo();
+            }}
+          >
+            Cancel
+          </Button>
         </div>
       </section>
     );
@@ -655,6 +808,11 @@ export function TrialRunner({
           consequences, and all data uses anonymous codes stored locally in your browser only.
         </NoticeBanner>
 
+        {cleanupWarning ? (
+          <NoticeBanner title="Storage cleanup warning" tone="warning">
+            {cleanupWarning}
+          </NoticeBanner>
+        ) : null}
         {savedNotice ? <NoticeBanner title="Session status">{savedNotice}</NoticeBanner> : null}
         {setupError ? (
           <NoticeBanner title="Check session setup" tone="warning">
@@ -815,6 +973,42 @@ export function TrialRunner({
     );
   }
 
+  const endSessionDialog = confirmEndOpen ? (
+    <div className="dialog-backdrop" role="presentation">
+      <div
+        className="dialog-panel"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="end-dialog-title"
+        aria-describedby="end-dialog-desc"
+      >
+        <h2 id="end-dialog-title">End this active session?</h2>
+        <p id="end-dialog-desc" className="muted">
+          Choose how you want to exit this session. You may return to continue, record it as
+          abandoned (excluded from primary comparisons), or withdraw completely without saving any
+          record.
+        </p>
+        {cleanupWarning ? (
+          <div className="notice notice-warning" role="alert">
+            <div className="notice-title">Storage removal warning</div>
+            <div>{cleanupWarning}</div>
+          </div>
+        ) : null}
+        <div className="actions-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+          <Button variant="secondary" onClick={() => setConfirmEndOpen(false)}>
+            Return to Session
+          </Button>
+          <Button variant="secondary" onClick={handleEndAsAbandoned}>
+            Record as Abandoned
+          </Button>
+          <Button variant="danger" onClick={handleWithdrawWithoutSaving}>
+            {cleanupWarning ? 'Retry Withdrawal' : 'Withdraw Without Saving'}
+          </Button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
   if (trial.state === TRIAL_STATES.COMPLETED) {
     return (
       <div className="stack-lg">
@@ -825,6 +1019,9 @@ export function TrialRunner({
             </span>
             <span className="status-tag status-tag-ready">Task Completed</span>
           </div>
+          <Button variant="ghost" onClick={() => setConfirmEndOpen(true)}>
+            Withdraw / End
+          </Button>
         </div>
         <QuestionnaireForm
           onComplete={(q) => attemptPersistRecord(buildFinalRecord(q))}
@@ -834,6 +1031,7 @@ export function TrialRunner({
             )
           }
         />
+        {endSessionDialog}
       </div>
     );
   }
@@ -872,6 +1070,13 @@ export function TrialRunner({
           </Button>
         </div>
       </div>
+
+      {cleanupWarning ? (
+        <div className="notice notice-warning" role="alert">
+          <div className="notice-title">Storage cleanup warning</div>
+          <div>{cleanupWarning}</div>
+        </div>
+      ) : null}
 
       {trial.reloadedNotice ? (
         <NoticeBanner title="Session reloaded" tone="warning">
@@ -926,15 +1131,7 @@ export function TrialRunner({
         onRequestWithdraw={() => setConfirmEndOpen(true)}
       />
 
-      <ConfirmDialog
-        open={confirmEndOpen}
-        title="End this active session?"
-        message="You may withdraw without saving any record, or end and record this trial as abandoned (excluded from primary comparisons)."
-        confirmLabel="Record as Abandoned"
-        cancelLabel="Return to Session"
-        onConfirm={handleEndAsAbandoned}
-        onCancel={() => setConfirmEndOpen(false)}
-      />
+      {endSessionDialog}
     </div>
   );
 }

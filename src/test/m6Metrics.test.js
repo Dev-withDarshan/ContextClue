@@ -34,7 +34,7 @@ describe('M5-002 derived post-interruption metrics', () => {
     const events = [
       { eventId: 'e0', type: 'validation_error', stepIndex: 1, meta: { constraintError: true } }, // before return -> ignored
       { eventId: 'e1', type: 'interruption_return', stepIndex: 2 },
-      { eventId: 'e2', type: 'validation_error', stepIndex: 2, fieldId: 'unitCost', meta: { constraintError: true } }, // +1 error
+      { eventId: 'e2', type: 'validation_error', stepIndex: 2, fieldId: 'unitCost', meta: { constraintError: true, constraintKey: 'unitCap' } }, // +1 error
       { eventId: 'e3', type: 'validation_error', stepIndex: 2, fieldId: 'justification', meta: { constraintError: false } }, // non-constraint -> not counted
       { eventId: 'e4', type: 'step_nav', stepIndex: 0 }, // unnecessary backtrack to Step 1 -> +1
       { eventId: 'e5', type: 'step_nav', stepIndex: 1 }, // unnecessary backtrack to Step 2 -> +1
@@ -54,8 +54,8 @@ describe('M5-002 derived post-interruption metrics', () => {
       { eventId: 'bad', type: 'malformed_missing_id' }, // ignored
       { eventId: 'c1', type: 'step_nav', stepIndex: 2 },
       { eventId: 'c2', type: 'step_nav', stepIndex: 3 },
-      { eventId: 'dup_err', type: 'validation_error', stepIndex: 2, fieldId: 'unitCost', meta: { constraintError: true } },
-      { eventId: 'dup_err', type: 'validation_error', stepIndex: 2, fieldId: 'unitCost', meta: { constraintError: true } }
+      { eventId: 'dup_err', type: 'validation_error', stepIndex: 2, fieldId: 'unitCost', meta: { constraintError: true, constraintKey: 'unitCap' } },
+      { eventId: 'dup_err', type: 'validation_error', stepIndex: 2, fieldId: 'unitCost', meta: { constraintError: true, constraintKey: 'unitCap' } }
     ];
 
     // Duplicate eventId counts only once

@@ -180,10 +180,13 @@ export function validateSessionRecord(record) {
   if (record.scenarioId !== 'S1' && record.scenarioId !== 'S2') {
     return { valid: false, reason: 'invalid_scenario' };
   }
+  if (typeof record.consentGiven !== 'boolean') {
+    return { valid: false, reason: 'invalid_consent' };
+  }
   if (
     record.sessionType !== SESSION_TYPES.DEMO &&
-    (record.consentGiven === false || record.consentGiven === undefined) &&
-    record.status === SESSION_STATUSES.COMPLETED
+    record.status === SESSION_STATUSES.COMPLETED &&
+    record.consentGiven !== true
   ) {
     return { valid: false, reason: 'missing_consent' };
   }
@@ -196,6 +199,15 @@ export function validateSessionRecord(record) {
   ) {
     return { valid: false, reason: 'invalid_counterbalance_order' };
   }
+  if (
+    record.trialNumber !== null &&
+    record.trialNumber !== undefined &&
+    (!Number.isInteger(record.trialNumber) ||
+      record.trialNumber < 1 ||
+      record.trialNumber > 2)
+  ) {
+    return { valid: false, reason: 'invalid_trial_number' };
+  }
 
   // Chronological timestamp checks when provided
   for (const tsKey of ['startedAt', 'interruptedAt', 'resumedAt', 'completedAt']) {
@@ -207,6 +219,12 @@ export function validateSessionRecord(record) {
     return { valid: false, reason: 'non_chronological_timestamps' };
   }
   if (record.interruptedAt && record.resumedAt && Date.parse(record.resumedAt) < Date.parse(record.interruptedAt)) {
+    return { valid: false, reason: 'non_chronological_timestamps' };
+  }
+  if (record.interruptedAt && record.completedAt && Date.parse(record.interruptedAt) > Date.parse(record.completedAt)) {
+    return { valid: false, reason: 'non_chronological_timestamps' };
+  }
+  if (record.resumedAt && record.completedAt && Date.parse(record.resumedAt) > Date.parse(record.completedAt)) {
     return { valid: false, reason: 'non_chronological_timestamps' };
   }
 
@@ -224,13 +242,20 @@ export function validateSessionRecord(record) {
       return { valid: false, reason: 'invalid_timing' };
     }
   }
+  if (
+    typeof t.activeTaskTimeMs === 'number' &&
+    typeof t.totalElapsedMs === 'number' &&
+    t.activeTaskTimeMs > t.totalElapsedMs
+  ) {
+    return { valid: false, reason: 'invalid_timing' };
+  }
   for (const key of ['validationErrors', 'postInterruptionConstraintErrors', 'unnecessaryInteractions']) {
     if (!isNonNegativeIntOrNull(t[key])) {
       return { valid: false, reason: 'invalid_counter' };
     }
   }
 
-  // Event log validation & uniqueness
+  // Event log validation, monotonicity & uniqueness
   if (record.events !== undefined) {
     if (!Array.isArray(record.events)) {
       return { valid: false, reason: 'invalid_events' };
@@ -243,6 +268,9 @@ export function validateSessionRecord(record) {
       if (!VALID_EVENT_TYPE_SET.has(evt.type)) {
         return { valid: false, reason: 'invalid_event_type' };
       }
+      if (evt.monotonicMs !== undefined && (typeof evt.monotonicMs !== 'number' || !Number.isFinite(evt.monotonicMs) || evt.monotonicMs < 0)) {
+        return { valid: false, reason: 'invalid_event_monotonic' };
+      }
       if (seenIds.has(evt.eventId)) {
         return { valid: false, reason: 'duplicate_event_id' };
       }
@@ -250,21 +278,31 @@ export function validateSessionRecord(record) {
     }
   }
 
-  // Questionnaire recomputation check (prevents tampered/out-of-range SUS or Raw TLX)
-  if (record.questionnaire?.sus) {
-    const sus = record.questionnaire.sus;
-    if (sus.totalScore !== null && sus.totalScore !== undefined) {
-      const recomputed = computeSusScore(sus.responses);
-      if (!recomputed.valid || recomputed.totalScore !== sus.totalScore) {
+  // FINAL-03 & RC-006: Completed sessions MUST have a completed, valid, recomputed questionnaire
+  if (record.status === SESSION_STATUSES.COMPLETED) {
+    if (!record.questionnaire || record.questionnaire.status !== 'completed') {
+      return { valid: false, reason: 'missing_completed_questionnaire' };
+    }
+  }
+  if (record.questionnaire?.status === 'completed') {
+    const susCheck = computeSusScore(record.questionnaire.sus?.responses);
+    if (!susCheck.valid || susCheck.totalScore !== record.questionnaire.sus?.totalScore) {
+      return { valid: false, reason: 'invalid_sus_score' };
+    }
+    const tlxCheck = computeRawTlxScore(record.questionnaire.rawTlx?.dimensions);
+    if (!tlxCheck.valid || tlxCheck.meanScore !== record.questionnaire.rawTlx?.meanScore) {
+      return { valid: false, reason: 'invalid_tlx_score' };
+    }
+  } else {
+    if (record.questionnaire?.sus && record.questionnaire.sus.totalScore !== null && record.questionnaire.sus.totalScore !== undefined) {
+      const recomputed = computeSusScore(record.questionnaire.sus.responses);
+      if (!recomputed.valid || recomputed.totalScore !== record.questionnaire.sus.totalScore) {
         return { valid: false, reason: 'invalid_sus_score' };
       }
     }
-  }
-  if (record.questionnaire?.rawTlx) {
-    const tlx = record.questionnaire.rawTlx;
-    if (tlx.meanScore !== null && tlx.meanScore !== undefined) {
-      const recomputed = computeRawTlxScore(tlx.dimensions);
-      if (!recomputed.valid || recomputed.meanScore !== tlx.meanScore) {
+    if (record.questionnaire?.rawTlx && record.questionnaire.rawTlx.meanScore !== null && record.questionnaire.rawTlx.meanScore !== undefined) {
+      const recomputed = computeRawTlxScore(record.questionnaire.rawTlx.dimensions);
+      if (!recomputed.valid || recomputed.meanScore !== record.questionnaire.rawTlx.meanScore) {
         return { valid: false, reason: 'invalid_tlx_score' };
       }
     }
@@ -314,24 +352,29 @@ export function buildEvaluationSummary(sessions, sessionTypeFilter = SESSION_TYP
       s.questionnaire?.status === 'completed'
   );
 
-  // Build valid Mode A + Mode B pairs with DIFFERENT scenarios (reject same-scenario pairs)
+  // RC-007: Detect ambiguous duplicate eligible records per participant/mode and reject instead of picking first
   const byParticipant = new Map();
   for (const s of eligible) {
     const pid = normalizeParticipantId(s.participantId);
-    if (!byParticipant.has(pid)) byParticipant.set(pid, {});
-    const slot = byParticipant.get(pid);
-    if (!slot[s.mode]) slot[s.mode] = s;
+    if (!byParticipant.has(pid)) byParticipant.set(pid, { A: [], B: [] });
+    byParticipant.get(pid)[s.mode].push(s);
   }
 
   const pairs = [];
   let incompletePairs = 0;
   let invalidPairs = 0;
   for (const [participantId, slot] of byParticipant.entries()) {
-    if (slot.A && slot.B) {
-      if (slot.A.scenarioId === slot.B.scenarioId) {
+    if (slot.A.length > 1 || slot.B.length > 1) {
+      invalidPairs += 1;
+      continue;
+    }
+    const modeA = slot.A[0];
+    const modeB = slot.B[0];
+    if (modeA && modeB) {
+      if (modeA.scenarioId === modeB.scenarioId) {
         invalidPairs += 1;
       } else {
-        pairs.push({ participantId, modeA: slot.A, modeB: slot.B });
+        pairs.push({ participantId, modeA, modeB });
       }
     } else {
       incompletePairs += 1;

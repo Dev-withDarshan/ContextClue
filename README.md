@@ -1,78 +1,33 @@
 # ContextClue
 
-> **Status:** Phase 1 — Repository prepared; awaiting project requirements, syllabus, and architecture approval before application implementation begins.
+**Design and Usability Evaluation of an Interruption-Resilient Interface for Multi-Step Digital Tasks**  
+Course: `BITE311L` — Human Computer Interaction · Protocol Version: `1.1`
 
-`ContextClue` is an academic software and Human-Computer Interaction (HCI) project being developed under strict engineering, usability, and audit governance.
+> **Status:** Milestone 8 Release Candidate (`feat/milestone-8-release-preparation`) — **52/52 automated tests passing (2 consecutive runs)**, **0 ESLint errors/warnings**, **0 npm vulnerabilities**, **clean `npm ci`**. Pending external final audit & real participant data collection. *No participant data or usability scores have been fabricated.*
 
-## Project Summary
+## Key Features
 
-- **Title:** Design and Usability Evaluation of an Interruption-Resilient Interface for Multi-Step Digital Tasks
-- **Subject:** Human-Computer Interaction (HCI)
-- **Vision:** A context-preserving interface (`ContextClue`) paired with an HCI Evaluation Laboratory to measure whether Context Capsules and Change-Awareness reduce resumption lag, errors, unnecessary interactions, and cognitive workload compared to a conventional baseline.
-- **Proposed Technology Stack:** React, Vite, JavaScript, CSS, React Hooks, `localStorage`, Recharts, CSV export, Figma, Git/GitHub. *(No packages installed yet — Milestone 1 is planning only.)*
+- **Dual Structurally Matched 4-Step Scenarios:** `S1` (Conference Travel Request) and `S2` (Equipment Procurement Request) sharing a single reusable form engine (`TaskWorkspace`), real calendar date validation, and schema-validated local draft persistence.
+- **Controlled Interruption Simulator:** Standardized Step 3 `field_commit` checkpoint (`USD 200` initial quote), focus-trapped scrollable overlay, optional coordinator check identical across modes, and idempotent `unitCap: 220 → 180` mutation.
+- **Mode A (Fair Conventional Baseline) vs. Mode B (ContextClue):** Mode A preserves all inputs and shows updated constraints without recovery hints. Mode B adds a deeply frozen immutable **Context Capsule**, deterministic **Change-Awareness Engine**, and calm 3-zone **Context Recovery Panel** (*Where You Stopped*, *What Changed*, *Recommended Next Action*).
+- **HCI Evaluation Laboratory:** Enforced 4-order counterbalancing, informed consent & briefing, `Demo` / `Pilot` / `Formal Study` separation, standardized 10-item **SUS** & 6-dimension **Raw NASA-TLX**, matched-subset paired statistics, lazy-loaded **Recharts** visualizations with accessible tables, RFC 4180 formula-safe **CSV export**, and anonymized **event-log JSON export**.
 
-## Repository Structure
+## Quick Start (Windows)
 
-```text
-ContextClue/
-├── .gitignore
-├── AGENTS.md
-├── CHANGELOG.md
-├── PROGRESS.md
-├── README.md
-└── docs/
-    ├── ACCEPTANCE_CRITERIA.md
-    ├── ARCHITECTURE.md
-    ├── AUDIT_REPORT.md
-    ├── DATA_MODEL.md
-    ├── DEVELOPMENT_ROADMAP.md
-    ├── HCI_EVALUATION.md
-    ├── HCI_SYLLABUS_MAPPING.md
-    ├── PROJECT_SPECIFICATION.md
-    ├── REQUIREMENTS.md
-    ├── SYSTEM_ARCHITECTURE.md
-    ├── TEST_REPORT.md
-    ├── UI_UX_DESIGN_SPECIFICATION.md
-    ├── USABILITY_EVALUATION_PLAN.md
-    ├── USER_JOURNEY_AND_INTERACTION_FLOW.md
-    └── audits/
-        ├── 01_INITIAL_WORKSPACE_AUDIT.md
-        └── 02_MILESTONE_1_PLANNING_AUDIT.md
-```
-
-## Development Phases
-
-1. **Phase 1 — Requirements & Feasibility Audit:** Inspect workspace, gather project requirements/syllabus, map HCI concepts and course outcomes, confirm novelty and feasibility. *(In progress — awaiting project inputs)*
-2. **Phase 2 — Solution Architecture:** Define the simplest effective architecture, tech stack, personas, user journeys, data flow, and acceptance criteria. *(Pending)*
-3. **Phase 3 — UI/UX Design:** Design an accessible, consistent, low-cognitive-load interface grounded in HCI principles. *(Pending)*
-4. **Phase 4 — Incremental Implementation:** Build and test verified functionality incrementally. *(Pending)*
-5. **Phase 5 — HCI Evaluation:** Prepare and run a reproducible usability evaluation methodology without fabricated data. *(Pending)*
-6. **Phase 6 — Independent Technical Audit:** Audit requirements coverage, code quality, security, accessibility, performance, and documentation. *(Pending)*
-7. **Phase 7 — Verification Gate:** Run automated/E2E checks and reconcile every requirement (`PASS` / `FAIL` / `NOT VERIFIED`) with evidence. *(Pending)*
-8. **Phase 8 — Documentation & Viva Preparation:** Finalize documentation and `VIVA_GUIDE.md`. *(Pending)*
-
-## Setup & Installation
-
-All tooling stays inside `D:\ContextClue` (portable Node.js in `.tools/node`, npm cache in `.npm-cache`). On Windows, run from any directory:
+All tooling stays inside `D:\ContextClue` (portable Node.js `v26.15.1` LTS in `.tools/node`, cache in `.npm-cache`):
 
 ```cmd
 start-dev.cmd        :: Starts local server at http://127.0.0.1:5173/
 start-verify.cmd     :: Runs lint, tests, production build, and prod audit
 ```
 
-Or run manually from PowerShell inside the repository root (`npm.cmd` avoids altering global execution policies):
+## Documentation Index
 
-```powershell
-$env:PATH = "$PWD\.tools\node;$env:PATH"
-$env:npm_config_cache = "$PWD\.npm-cache"
-npm.cmd ci
-npm.cmd run lint
-npm.cmd test
-npm.cmd run build
-```
+- **Final & Technical:** [FINAL_PROJECT_REPORT.md](./docs/FINAL_PROJECT_REPORT.md) · [TECHNICAL_DOCUMENTATION.md](./docs/TECHNICAL_DOCUMENTATION.md) · [ALGORITHM_EXPLANATION.md](./docs/ALGORITHM_EXPLANATION.md) · [USER_MANUAL.md](./docs/USER_MANUAL.md) · [DEMO_GUIDE.md](./docs/DEMO_GUIDE.md)
+- **Viva & Presentation:** [VIVA_GUIDE.md](./docs/VIVA_GUIDE.md) *(52 Q&As)* · [PRESENTATION_OUTLINE.md](./docs/PRESENTATION_OUTLINE.md) · [HCI_CONCEPTS_EXPLAINED.md](./docs/HCI_CONCEPTS_EXPLAINED.md) · [LIMITATIONS_AND_FUTURE_WORK.md](./docs/LIMITATIONS_AND_FUTURE_WORK.md)
+- **Research Protocols:** [PARTICIPANT_BRIEFING.md](./docs/research/PARTICIPANT_BRIEFING.md) · [FACILITATOR_GUIDE.md](./docs/research/FACILITATOR_GUIDE.md) · [PILOT_EVALUATION_PROTOCOL.md](./docs/research/PILOT_EVALUATION_PROTOCOL.md) · [FORMAL_EVALUATION_PROTOCOL.md](./docs/research/FORMAL_EVALUATION_PROTOCOL.md) · [RESULTS_INTERPRETATION_GUIDE.md](./docs/research/RESULTS_INTERPRETATION_GUIDE.md)
+- **Audits & Governance:** [09_FINAL_PROJECT_AUDIT.md](./docs/audits/09_FINAL_PROJECT_AUDIT.md) · [AUDIT_REPORT.md](./docs/AUDIT_REPORT.md) · [TEST_REPORT.md](./docs/TEST_REPORT.md) · [PROGRESS.md](./PROGRESS.md) · [CHANGELOG.md](./CHANGELOG.md)
 
-## Version Control & GitHub
+## Storage & Privacy Note
 
-- Local Git repository initialized on branch `main`.
-- Remote GitHub repository: `https://github.com/Dev-withDarshan/ContextClue`
-- Baseline milestone tag: `v0.0.1` *(governance and documentation baseline; no application code yet)*
+Browser `localStorage` is **device-, browser-, and origin-specific** (`localhost` records do not sync to GitHub Pages). Zero external APIs, zero tracking, and zero personal data fields.

@@ -425,14 +425,22 @@ export function TaskWorkspace({
     const check = validateStep(currentStep, draft.values, env);
     if (!check.valid) {
       setErrors((prev) => ({ ...prev, ...check.errors }));
-      const constraintField = currentStep.fields.find(
-        (f) => check.errors[f.id] && (f.constraintKey || f.type === 'date')
-      );
+      const unitCapField = currentStep.fields.find((f) => check.errorCodes?.[f.id] === 'unit_cap');
+      const totalCapField = currentStep.fields.find((f) => check.errorCodes?.[f.id] === 'total_cap');
+      const deadlineField = currentStep.fields.find((f) => check.errorCodes?.[f.id] === 'deadline');
+      const primaryConstraintField = unitCapField || totalCapField || deadlineField || null;
+      const constraintKey = unitCapField
+        ? 'unitCap'
+        : totalCapField
+          ? 'totalCap'
+          : deadlineField
+            ? 'deadline'
+            : null;
       emitEvent(EVENT_TYPES.VALIDATION_ERROR, {
         stepIndex: draft.stepIndex,
-        fieldId: constraintField?.id || null,
-        constraintError: Boolean(constraintField),
-        constraintKey: constraintField?.constraintKey || (constraintField?.type === 'date' ? 'deadline' : null),
+        fieldId: primaryConstraintField?.id || null,
+        constraintError: Boolean(constraintKey),
+        constraintKey,
         isValid: false,
         didChange: false,
         isUserInitiated: true
@@ -460,16 +468,17 @@ export function TaskWorkspace({
     const fullCheck = validateAllSteps(scenario, draft.values, env);
     if (!fullCheck.valid) {
       setErrors(fullCheck.errors);
-      const constraintKey = fullCheck.errors.unitCost
-        ? 'unitCap'
-        : fullCheck.errors.totalEstimate
-          ? 'totalCap'
-          : fullCheck.errors.targetDate
-            ? 'deadline'
-            : null;
+      const constraintKey =
+        fullCheck.errorCodes?.unitCost === 'unit_cap'
+          ? 'unitCap'
+          : fullCheck.errorCodes?.totalEstimate === 'total_cap'
+            ? 'totalCap'
+            : fullCheck.errorCodes?.targetDate === 'deadline'
+              ? 'deadline'
+              : null;
       emitEvent(EVENT_TYPES.VALIDATION_ERROR, {
         stepIndex: draft.stepIndex,
-        fieldId: fullCheck.errors.unitCost ? 'unitCost' : null,
+        fieldId: fullCheck.errorCodes?.unitCost === 'unit_cap' ? 'unitCost' : null,
         constraintError: Boolean(constraintKey),
         constraintKey,
         isValid: false,

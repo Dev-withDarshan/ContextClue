@@ -12,6 +12,7 @@
 - [06_MILESTONE_5_EVALUATION_LAB_AUDIT.md](./audits/06_MILESTONE_5_EVALUATION_LAB_AUDIT.md) — Milestone 5 Evaluation Lab, 4-order counterbalancing, SUS & Raw NASA-TLX questionnaires, Recharts comparisons, formula-safe CSV export, and `40/40` test evidence (2026-12-26).
 - [07_MILESTONE_6_RESEARCH_READINESS_AUDIT.md](./audits/07_MILESTONE_6_RESEARCH_READINESS_AUDIT.md) — Milestone 6 derived post-interruption metrics (`M5-002`), lazy-loaded `LabPage` (`M5-001`), polished UI/Quick Demo, `43/43` tests, screenshots, and external audit prep (2026-12-26).
 - [08_MILESTONE_7_INDEPENDENT_AUDIT_REMEDIATION.md](./audits/08_MILESTONE_7_INDEPENDENT_AUDIT_REMEDIATION.md) — Milestone 7 remediation of `IA-016`–`IA-027`, protocol bump to `1.1`, `50/50` ×2 repeated test runs, and `0` npm vulnerabilities (2026-12-26).
+- [09_FINAL_PROJECT_AUDIT.md](./audits/09_FINAL_PROJECT_AUDIT.md) — Final Milestone 8 release-candidate audit, clean `npm ci`, `52/52` ×2 repeated test runs, `IA-001`–`IA-027` traceability matrix, deployment readiness, and remaining human-dependent checks (2026-12-26).
 
 ## Open Findings Summary
 
@@ -44,6 +45,20 @@
 | M5-001 | Informational | Performance | **Resolved** | Lazy-loaded `LabPage` (Recharts) via `React.lazy`: initial JS dropped `765.79 kB → 302.38 kB` (`−60.5%`), zero Vite chunk warnings. |
 | M5-002 | Medium | Telemetry | **Resolved** | Implemented `computePostInterruptionMetrics` deriving `postInterruptionConstraintErrors` and `unnecessaryInteractions` from deduplicated events (returns `null` when missing/invalidated; `m6Metrics.test.js` PASS). |
 | IA-016–IA-027 | High / Medium | Research Integrity & QA | **Resolved** | All 12 independent Milestone 6 audit findings remediated under protocol `v1.1` (see `08_MILESTONE_7_INDEPENDENT_AUDIT_REMEDIATION.md`; `50/50` ×2 Vitest runs PASS). |
+
+## Final Release-Candidate Corrective Patch (`RC-001`–`RC-009`, 2026-12-26)
+
+| ID | Resolution | Status |
+|---|---|---|
+| `RC-001` | Enforced standardized `USD 200` initial quote in Pilot/Formal mode before triggering interruption; tracks `checkpointValue`; invalidates noncompliant trials (`checkpoint_value_mismatch`) | **PASS** (`rcPatch.test.jsx`) |
+| `RC-002` | Implemented 3 explicit exit choices (`Return to Session`, `Record as Abandoned`, `Withdraw Without Saving`) across active task, interruption, and questionnaire; honest storage-failure notice | **PASS** (`rcPatch.test.jsx`) |
+| `RC-003` | Comprehensive `validateActiveSessionPayload` (`schemaVersion`, `protocolVersion`, `draftSnapshot.stepIndex`, `visitedMaxStep`, `values`, `liveEnv`, `events`); renders safe recovery screen instead of crashing | **PASS** (`rcPatch.test.jsx`) |
+| `RC-004` | Conflict dialog triggers on ALL active session mode/type mismatches (incl. Mode B Demo vs. Mode A Demo); clears demo intent on Resume/Cancel so dialog never reopens | **PASS** (`rcPatch.test.jsx`) |
+| `RC-005` | Keeps `TrialRunner` mounted across `Practice Form ↔ Guided Session` switches (`hidden` wrapper) so toggling surfaces never triggers false page-reload invalidation | **PASS** (`rcPatch.test.jsx`) |
+| `RC-006` | Status-specific validation in `validateSessionRecord`: strict boolean `consentGiven`, `trialNumber` `1..2`, completed questionnaire requires valid SUS/TLX + recomputed scores, `activeTaskTimeMs <= totalElapsedMs`, chronological timestamps, non-negative `monotonicMs` | **PASS** (`rcPatch.test.jsx`) |
+| `RC-007` | True canonical payload idempotency in `saveEvaluationSession` (rejects conflicting same-ID payloads with `conflicting_duplicate_id`); rejects ambiguous duplicate eligible records per participant/mode in `buildEvaluationSummary` | **PASS** (`rcPatch.test.jsx`) |
+| `RC-008` | Checks `removeStoredKey` result on abandon/withdraw/clear and reports failures honestly; checks `deleteEvaluationSession`/`clearAllEvaluationSessions` results in `LabPage.jsx` | **PASS** (`rcPatch.test.jsx`) |
+| `RC-009` | Added explicit `errorCode` (`validateFieldWithCode`) so only `unit_cap` errors count as `unitCap` violations; catches unrelated backward step revisits (e.g., Step 2 → Step 1) | **PASS** (`rcPatch.test.jsx`, `m6Metrics.test.js`) |
 
 ## Phase 6 Audit Scope (Pending Implementation)
 
