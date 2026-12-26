@@ -13,8 +13,8 @@
 | M0 | Workspace Audit & Repository Preparation | **Completed** | Commit `3215801`, baseline tag `v0.0.1` preserved |
 | M1 | Requirements, HCI Design & Architecture | **Completed** | Commit `78a6898`, `BITE311L` v1.0 syllabus mapping + Audit 02 (`INIT-001` resolved) |
 | M2 | Project Scaffolding & Design System | **Completed** | Merged to `main` (`7c0697c`); `0` npm vulnerabilities |
-| M3 | Dual Task Scenarios & Mode A Baseline | **In Review** | Branch `feat/milestone-3-task-workspace`; 14/14 tests, lint, build, audit PASS; `IA-001`–`IA-006` resolved |
-| M4 | Interruption Simulator & Mode B Core | Pending | Blocked on M3 review & approval |
+| M3 | Dual Task Scenarios & Mode A Baseline | **Completed** | Merged to `main`; `IA-001`–`IA-015` resolved; 23/23 tests passing |
+| M4 | Interruption Simulator & Mode B Core | **In Progress** | Next branch: `feat/milestone-4-context-recovery` |
 | M3 | Dual Task Scenarios & Mode A Baseline | Pending | Blocked on M2 |
 | M4 | Interruption Simulator & Mode B Core | Pending | Blocked on M3 |
 | M5 | HCI Evaluation Lab & Data Export | Pending | Blocked on M4 |

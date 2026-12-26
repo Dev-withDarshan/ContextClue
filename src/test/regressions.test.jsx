@@ -175,8 +175,8 @@ describe('Milestone 3 independent audit regression suite (IA-007 to IA-012)', ()
     expect(isValidCalendarDate('2028-02-29')).toBe(true);
   });
 
-  it('IA-012: reports failed draft deletion honestly instead of claiming removal succeeded', () => {
-    render(<TaskWorkspace scenario={SCENARIOS.S1} />);
+  it('IA-012 + IA-013: preserves active draft and warns when persistent deletion fails (even across scenario switch)', () => {
+    render(<RunTaskPage />);
     fireEvent.change(screen.getByLabelText(/requester reference code/i), { target: { value: 'KEEP-ME' } });
 
     vi.spyOn(Storage.prototype, 'removeItem').mockImplementation((key) => {
@@ -189,12 +189,79 @@ describe('Milestone 3 independent audit regression suite (IA-007 to IA-012)', ()
     const dialog = screen.getByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Discard Draft' }));
 
-    expect(screen.getByText(/could not be deleted from browser storage/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/requester reference code/i)).toHaveValue('');
+    expect(screen.getByText(/could not delete the saved draft/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/requester reference code/i)).toHaveValue('KEEP-ME');
+
+    // Switch away and back -> draft still preserved
+    fireEvent.click(screen.getByRole('button', { name: /S2: Procurement Request/i }));
+    fireEvent.click(screen.getByRole('button', { name: /S1: Travel Request/i }));
+    expect(screen.getByLabelText(/requester reference code/i)).toHaveValue('KEEP-ME');
   });
 
-  it('M4 readiness: distinguishes task-progress events from focus and recovery nav', () => {
-    expect(isTaskProgressEvent(createInteractionEvent(EVENT_TYPES.FIELD_COMMIT))).toBe(true);
+  it('IA-014: failed subsequent save preserves newer dirty in-memory draft across scenario switch', () => {
+    render(<RunTaskPage />);
+    fireEvent.change(screen.getByLabelText(/requester reference code/i), { target: { value: 'OLD-SAVED' } });
+    expect(screen.getByText(/draft saved locally/i)).toBeInTheDocument();
+
+    const origSetItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (key, value) {
+      if (key === STORAGE_KEYS.draftForScenario('S1')) {
+        throw new Error('QuotaExceededError');
+      }
+      return origSetItem.call(this, key, value);
+    });
+
+    fireEvent.change(screen.getByLabelText(/requester reference code/i), { target: { value: 'NEW-UNSAVED' } });
+    expect(screen.getByText(/unable to save draft/i)).toBeInTheDocument();
+    expect(screen.queryByText(/draft saved locally/i)).not.toBeInTheDocument();
+
+    // Switch to S2 and back to S1 -> must restore NEW-UNSAVED, NOT OLD-SAVED
+    fireEvent.click(screen.getByRole('button', { name: /S2: Procurement Request/i }));
+    fireEvent.click(screen.getByRole('button', { name: /S1: Travel Request/i }));
+    expect(screen.getByLabelText(/requester reference code/i)).toHaveValue('NEW-UNSAVED');
+    expect(screen.queryByText(/draft saved locally/i)).not.toBeInTheDocument();
+  });
+
+  it('IA-015: distinguishes valid, changed, user-initiated task progress from invalid/unchanged/focus/recovery events', () => {
+    expect(
+      isTaskProgressEvent(
+        createInteractionEvent(EVENT_TYPES.FIELD_COMMIT, {
+          isValid: true,
+          didChange: true,
+          isUserInitiated: true
+        })
+      )
+    ).toBe(true);
+    // Invalid value
+    expect(
+      isTaskProgressEvent(
+        createInteractionEvent(EVENT_TYPES.FIELD_COMMIT, {
+          isValid: false,
+          didChange: true,
+          isUserInitiated: true
+        })
+      )
+    ).toBe(false);
+    // Unchanged repeated blur
+    expect(
+      isTaskProgressEvent(
+        createInteractionEvent(EVENT_TYPES.FIELD_COMMIT, {
+          isValid: true,
+          didChange: false,
+          isUserInitiated: true
+        })
+      )
+    ).toBe(false);
+    // Programmatic/auto focus jump
+    expect(
+      isTaskProgressEvent(
+        createInteractionEvent(EVENT_TYPES.FIELD_COMMIT, {
+          isValid: true,
+          didChange: true,
+          isUserInitiated: false
+        })
+      )
+    ).toBe(false);
     expect(isTaskProgressEvent(createInteractionEvent(EVENT_TYPES.FIELD_FOCUS))).toBe(false);
     expect(isTaskProgressEvent(createInteractionEvent(EVENT_TYPES.RECOVERY_JUMP))).toBe(false);
     expect(isTaskProgressEvent(createInteractionEvent(EVENT_TYPES.RECOVERY_DISMISS))).toBe(false);

@@ -51,8 +51,26 @@ function buildInitialBundle(scenario, memoryDrafts) {
   const emptyValues = createEmptyFormValues(scenario);
   const storageAvailable = isLocalStorageAvailable();
 
-  // If an in-memory draft exists (e.g., storage unavailable while switching S1 <-> S2), prefer it
+  // IA-014: If a newer unsaved (dirty) in-memory draft exists, NEVER let older persisted data override it
   const memDraft = memoryDrafts?.[scenario.id];
+  if (memDraft && memDraft.dirty) {
+    return {
+      draft: {
+        stepIndex: memDraft.stepIndex,
+        values: { ...emptyValues, ...memDraft.values },
+        status: memDraft.status,
+        submissionId: memDraft.submissionId || null,
+        submittedAt: memDraft.submittedAt || null,
+        refreshCount: memDraft.refreshCount || 0
+      },
+      visitedMaxStep: memDraft.stepIndex,
+      storageWarning:
+        memDraft.storageWarning ||
+        'Showing your latest unsaved in-memory draft because the last save to browser storage failed.',
+      restoredFromDraft: memDraft.status === 'in_progress'
+    };
+  }
+
   if (!storageAvailable) {
     if (memDraft) {
       return {
@@ -174,6 +192,7 @@ export function TaskWorkspace({
   const stepHeadingRef = useRef(null);
   const hydratedRef = useRef(false);
   const skipNextSaveRef = useRef(false);
+  const lastCommittedValuesRef = useRef({ ...initialRef.current.draft.values });
 
   const emitEvent = useCallback(
     (type, payload = {}) => {
@@ -211,19 +230,33 @@ export function TaskWorkspace({
     if (saved.ok) {
       setSaveMessage('Draft saved locally');
       setStorageWarning('');
+      if (typeof onMemoryDraftChange === 'function') {
+        onMemoryDraftChange(scenario.id, { ...draft, dirty: false, storageWarning: '' });
+      }
     } else if (saved.reason === 'write_failed') {
+      const msg =
+        'Unable to save draft to browser storage (storage may be full or blocked). Your latest entries remain active in memory.';
       setSaveMessage('');
-      setStorageWarning(
-        'Unable to save draft to browser storage (storage may be full or blocked). Your entries remain active in this tab.'
-      );
+      setStorageWarning(msg);
+      if (typeof onMemoryDraftChange === 'function') {
+        onMemoryDraftChange(scenario.id, { ...draft, dirty: true, storageWarning: msg });
+      }
     } else if (saved.reason === 'unavailable') {
+      const msg =
+        'Browser local storage is unavailable. Your draft stays in memory only until this page closes.';
       setSaveMessage('');
-      setStorageWarning(
-        'Browser local storage is unavailable. Your draft stays in memory only until this page closes.'
-      );
+      setStorageWarning(msg);
+      if (typeof onMemoryDraftChange === 'function') {
+        onMemoryDraftChange(scenario.id, { ...draft, dirty: true, storageWarning: msg });
+      }
     } else {
+      const msg =
+        'Draft could not be saved due to a validation issue. Your entries remain active in this tab.';
       setSaveMessage('');
-      setStorageWarning('Draft could not be saved due to a validation issue. Your entries remain active in this tab.');
+      setStorageWarning(msg);
+      if (typeof onMemoryDraftChange === 'function') {
+        onMemoryDraftChange(scenario.id, { ...draft, dirty: true, storageWarning: msg });
+      }
     }
   }, [scenario.id, draft, onMemoryDraftChange]);
 
@@ -237,16 +270,17 @@ export function TaskWorkspace({
   };
 
   const handleFieldChange = (fieldId, nextValue) => {
+    const prevValue = draft.values[fieldId];
+    const nextValues = { ...draft.values, [fieldId]: nextValue };
     setDraft((prev) => ({
       ...prev,
-      values: { ...prev.values, [fieldId]: nextValue }
+      values: nextValues
     }));
     setRestoredFromDraft(false);
 
     const fieldDef = currentStep.fields.find((f) => f.id === fieldId);
+    const fieldError = fieldDef ? validateField(fieldDef, nextValue, nextValues, env) : null;
     if (fieldDef && errors[fieldId]) {
-      const nextValues = { ...draft.values, [fieldId]: nextValue };
-      const fieldError = validateField(fieldDef, nextValue, nextValues, env);
       setErrors((prev) => {
         const updated = { ...prev };
         if (fieldError) {
@@ -258,18 +292,44 @@ export function TaskWorkspace({
       });
     }
 
-    emitEvent(EVENT_TYPES.FIELD_CHANGE, { stepIndex: draft.stepIndex, fieldId });
+    emitEvent(EVENT_TYPES.FIELD_CHANGE, {
+      stepIndex: draft.stepIndex,
+      fieldId,
+      isValid: !fieldError,
+      didChange: nextValue !== prevValue,
+      isUserInitiated: true
+    });
   };
 
   const handleFieldFocus = (fieldId) => {
-    emitEvent(EVENT_TYPES.FIELD_FOCUS, { stepIndex: draft.stepIndex, fieldId });
+    emitEvent(EVENT_TYPES.FIELD_FOCUS, {
+      stepIndex: draft.stepIndex,
+      fieldId,
+      isValid: false,
+      didChange: false,
+      isUserInitiated: true
+    });
   };
 
   const handleFieldBlur = (fieldId) => {
     const val = draft.values[fieldId];
-    if (val !== '' && val !== false && val !== undefined && val !== null) {
-      emitEvent(EVENT_TYPES.FIELD_COMMIT, { stepIndex: draft.stepIndex, fieldId });
+    const prevCommitted = lastCommittedValuesRef.current[fieldId];
+    const didChange = val !== prevCommitted;
+    const fieldDef = currentStep.fields.find((f) => f.id === fieldId);
+    const fieldError = fieldDef ? validateField(fieldDef, val, draft.values, env) : null;
+    const isValid = !fieldError && val !== '' && val !== false && val !== undefined && val !== null;
+
+    if (didChange && isValid) {
+      lastCommittedValuesRef.current[fieldId] = val;
     }
+
+    emitEvent(EVENT_TYPES.FIELD_COMMIT, {
+      stepIndex: draft.stepIndex,
+      fieldId,
+      isValid,
+      didChange,
+      isUserInitiated: true
+    });
   };
 
   const goToStep = (targetIndex) => {
@@ -331,17 +391,31 @@ export function TaskWorkspace({
       submissionId,
       submittedAt
     }));
-    emitEvent(EVENT_TYPES.SUBMIT_SUCCESS, { stepIndex: draft.stepIndex });
+    emitEvent(EVENT_TYPES.SUBMIT_SUCCESS, {
+      stepIndex: draft.stepIndex,
+      isValid: true,
+      didChange: true,
+      isUserInitiated: true
+    });
     setIsSubmitting(false);
     focusStepHeading();
   };
 
-  // IA-012: Check clearScenarioDraft result honestly before claiming persistent deletion succeeded
+  // IA-012 + IA-013: If persistent deletion fails, PRESERVE the active draft, report failure, and allow retry
   const handleConfirmDiscard = () => {
     const removed = clearScenarioDraft(scenario.id);
+    setConfirmDiscardOpen(false);
+
+    if (!removed.ok && removed.reason === 'remove_failed') {
+      setSaveMessage('');
+      setStorageWarning(
+        'Could not delete the saved draft from browser storage. Your current draft has been preserved — please retry or clear site storage manually.'
+      );
+      return;
+    }
+
     submitLockRef.current = false;
     skipNextSaveRef.current = true;
-    setConfirmDiscardOpen(false);
     setErrors({});
     setSaveMessage('');
     setRestoredFromDraft(false);
@@ -355,6 +429,7 @@ export function TaskWorkspace({
       submittedAt: null,
       refreshCount: 0
     };
+    lastCommittedValuesRef.current = { ...freshDraft.values };
     setDraft(freshDraft);
 
     if (typeof onMemoryDraftChange === 'function') {
@@ -363,10 +438,6 @@ export function TaskWorkspace({
 
     if (removed.ok) {
       setStorageWarning('');
-    } else if (removed.reason === 'remove_failed') {
-      setStorageWarning(
-        'Entries were cleared in this tab, but the saved draft could not be deleted from browser storage. Refreshing may restore the previous draft.'
-      );
     } else {
       setStorageWarning(
         'Browser local storage is unavailable. Entries were cleared in memory only.'

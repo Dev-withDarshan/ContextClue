@@ -60,6 +60,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Added `docs/audits/04_MILESTONE_3_TASK_WORKSPACE_AUDIT.md` and 4 Milestone 3 screenshots in `docs/screenshots/`.
 - Resolved independent audit regressions `IA-007`–`IA-012`: write-failure retry loop (`TaskWorkspace.jsx`), strict submitted-draft validation (`storage.js`), active scenario restore + reload counting + in-memory fallback (`RunTaskPage.jsx`), modal focus trap + focus restoration (`ConfirmDialog.jsx`), real calendar date validation (`validation.js`), and failed deletion handling (`TaskWorkspace.jsx`).
 - Added matched `USD 200` initial quote, `field_commit` checkpoint spec, and `EVENT_CATEGORIES` / `isTaskProgressEvent` contracts for Milestone 4 readiness, plus 8 regression tests (`22/22` total passing).
+- Finalized M3 audit fixes `IA-013`–`IA-015`: preserved active draft on failed deletion, reconciled dirty in-memory drafts over stale persisted records, and required `isValid && didChange && isUserInitiated` for valid task-progress events (`23/23` tests passing).
 
 ### Removed
 

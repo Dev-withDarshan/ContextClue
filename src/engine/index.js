@@ -8,6 +8,7 @@ export { isValidCalendarDate, validateField, validateStep, validateAllSteps } fr
 export {
   EVENT_CATEGORIES,
   EVENT_TYPES,
+  getMonotonicMs,
   isTaskProgressEvent,
   createInteractionEvent,
   appendUniqueEvent

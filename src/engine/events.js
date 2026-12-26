@@ -1,6 +1,7 @@
 /**
  * Interaction event factory interface (prepared for Milestone 4/5 telemetry).
- * Clearly separates genuine task-progress actions from focus changes and recovery navigation.
+ * Clearly separates genuine, valid, changed, user-initiated task-progress actions
+ * from raw input edits, focus changes, automatic focus jumps, and recovery navigation.
  */
 
 export const EVENT_CATEGORIES = {
@@ -20,7 +21,12 @@ export const EVENT_TYPES = {
   VALIDATION_ERROR: 'validation_error',
   RECOVERY_JUMP: 'recovery_jump',
   RECOVERY_DISMISS: 'recovery_dismiss',
+  TRIAL_START: 'trial_start',
+  INTERRUPTION_START: 'interruption_start',
+  INTERRUPTION_RETURN: 'interruption_return',
   SUBMIT_SUCCESS: 'submit_success',
+  TRIAL_INVALIDATED: 'trial_invalidated',
+  TRIAL_ABANDONED: 'trial_abandoned',
   DRAFT_DISCARDED: 'draft_discarded'
 };
 
@@ -32,25 +38,63 @@ const CATEGORY_BY_TYPE = {
   [EVENT_TYPES.VALIDATION_ERROR]: EVENT_CATEGORIES.VALIDATION,
   [EVENT_TYPES.RECOVERY_JUMP]: EVENT_CATEGORIES.RECOVERY_NAV,
   [EVENT_TYPES.RECOVERY_DISMISS]: EVENT_CATEGORIES.RECOVERY_NAV,
+  [EVENT_TYPES.TRIAL_START]: EVENT_CATEGORIES.SYSTEM,
+  [EVENT_TYPES.INTERRUPTION_START]: EVENT_CATEGORIES.SYSTEM,
+  [EVENT_TYPES.INTERRUPTION_RETURN]: EVENT_CATEGORIES.SYSTEM,
   [EVENT_TYPES.SUBMIT_SUCCESS]: EVENT_CATEGORIES.TASK_PROGRESS,
+  [EVENT_TYPES.TRIAL_INVALIDATED]: EVENT_CATEGORIES.SYSTEM,
+  [EVENT_TYPES.TRIAL_ABANDONED]: EVENT_CATEGORIES.SYSTEM,
   [EVENT_TYPES.DRAFT_DISCARDED]: EVENT_CATEGORIES.SYSTEM
 };
 
+/**
+ * Monotonic clock helper (falls back cleanly if performance.now is unavailable).
+ */
+export function getMonotonicMs() {
+  if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+    return performance.now();
+  }
+  return Date.now();
+}
+
+/**
+ * Returns true ONLY for objectively verified, valid, changed, user-initiated task progress.
+ * Invalid values, unchanged values, focus events, automatic focus jumps, and recovery nav
+ * return false.
+ */
 export function isTaskProgressEvent(event) {
-  return event?.category === EVENT_CATEGORIES.TASK_PROGRESS;
+  if (!event || event.category !== EVENT_CATEGORIES.TASK_PROGRESS) {
+    return false;
+  }
+  const meta = event.meta || {};
+  if (event.type === EVENT_TYPES.SUBMIT_SUCCESS) {
+    return meta.isUserInitiated === true && meta.isValid === true;
+  }
+  return (
+    meta.isUserInitiated === true &&
+    meta.isValid === true &&
+    meta.didChange === true
+  );
 }
 
 let eventSeq = 0;
 
 export function createInteractionEvent(type, payload = {}) {
   eventSeq += 1;
+  const meta = {
+    isValid: Boolean(payload.isValid),
+    didChange: Boolean(payload.didChange),
+    isUserInitiated: payload.isUserInitiated !== false
+  };
   return {
     eventId: `evt_${Date.now()}_${eventSeq}`,
     type,
     category: CATEGORY_BY_TYPE[type] || EVENT_CATEGORIES.SYSTEM,
     stepIndex: typeof payload.stepIndex === 'number' ? payload.stepIndex : null,
     fieldId: typeof payload.fieldId === 'string' ? payload.fieldId : null,
-    timestamp: new Date().toISOString()
+    monotonicMs: typeof payload.monotonicMs === 'number' ? payload.monotonicMs : getMonotonicMs(),
+    timestamp: new Date().toISOString(),
+    meta
   };
 }
 

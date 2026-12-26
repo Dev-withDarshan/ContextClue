@@ -34,6 +34,9 @@
 | IA-010 | Medium | Accessibility | **Resolved** | Implemented `Tab`/`Shift+Tab` focus trap, `Escape` handling, scroll lock, and focus restoration in `ConfirmDialog.jsx` (`regressions.test.jsx` PASS). |
 | IA-011 | Low | Validation | **Resolved** | Added real UTC calendar date validation (`isValidCalendarDate`) supporting leap years and rejecting impossible dates (`regressions.test.jsx` PASS). |
 | IA-012 | Low | Persistence / UX | **Resolved** | Checked `clearScenarioDraft` result honestly and warned user on persistent deletion failure (`regressions.test.jsx` PASS). |
+| IA-013 | Medium | Persistence / UX | **Resolved** | Preserved active draft when persistent deletion fails (no forced clear/reset) and allowed retry across scenario switches (`regressions.test.jsx` PASS). |
+| IA-014 | Medium | Persistence / State | **Resolved** | Tracked `dirty` unsaved state in memory so newer unsaved entries override stale persisted records across scenario switches (`regressions.test.jsx` PASS). |
+| IA-015 | Medium | Telemetry | **Resolved** | `isTaskProgressEvent` requires `isValid && didChange && isUserInitiated`, excluding invalid edits, unchanged blurs, focus changes, and recovery nav (`regressions.test.jsx` PASS). |
 
 ## Phase 6 Audit Scope (Pending Implementation)
 
