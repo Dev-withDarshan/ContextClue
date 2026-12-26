@@ -85,6 +85,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Polished `HomePage.jsx` with calm research product layout and one-click Mode B / Mode A Quick Demo launches (strictly excluded from formal study stats).
 - Added `docs/audits/07_MILESTONE_6_RESEARCH_READINESS_AUDIT.md` and 5 Milestone 6 screenshots in `docs/screenshots/`.
 
+### Added (Milestone 7 — `feat/milestone-7-audit-remediation`)
+
+- Remediated all 12 independent audit findings `IA-016`–`IA-027` and bumped `PROTOCOL_VERSION` to `1.1`.
+- Enforced 4-order counterbalancing (`getNextRequiredTrial`), rejected same-scenario pairs, preserved corrupt session history on save failure, added Retry + JSON backup on save failure, added recomputed SUS/TLX validation, switched paired stats to identical matched subsets, added changed-policy-only error tracking + event-log JSON export, hardened `InterruptionOverlay` (focus trap, scrollable, withdraw action), added participant briefing & consent reset, added Quick Demo conflict handling, validated `ContextCapsule` step states, made `.npmrc` portable (`cache=.npm-cache`), and stabilized lazy `LabPage` tests.
+- Added `src/test/m7Audit.test.jsx` (`50/50` ×2 consecutive Vitest runs passing).
+- Added `docs/audits/08_MILESTONE_7_INDEPENDENT_AUDIT_REMEDIATION.md`.
+
 ### Removed
 
 - None.

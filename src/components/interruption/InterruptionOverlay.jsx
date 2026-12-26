@@ -10,11 +10,13 @@ const CHECK_OPTIONS = [
 export function InterruptionOverlay({
   open,
   minDurationSec = 10,
-  onReturn
+  onReturn,
+  onRequestWithdraw = null
 }) {
   const [remainingSec, setRemainingSec] = useState(minDurationSec);
   const [selectedCode, setSelectedCode] = useState('');
   const [returning, setReturning] = useState(false);
+  const dialogRef = useRef(null);
   const headingRef = useRef(null);
   const returnedOnceRef = useRef(false);
 
@@ -29,24 +31,46 @@ export function InterruptionOverlay({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    if (minDurationSec <= 0) {
-      return () => {
-        document.body.style.overflow = prevOverflow;
-      };
+    // IA-023: Focus containment inside the interruption overlay
+    const handleKeyDown = (event) => {
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll(
+          'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey) {
+        if (document.activeElement === first || !dialogRef.current.contains(document.activeElement)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !dialogRef.current.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    let timer = null;
+    if (minDurationSec > 0) {
+      timer = window.setInterval(() => {
+        setRemainingSec((prev) => {
+          if (prev <= 1) {
+            window.clearInterval(timer);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
     }
 
-    const timer = window.setInterval(() => {
-      setRemainingSec((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(timer);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
     return () => {
-      window.clearInterval(timer);
+      if (timer) window.clearInterval(timer);
+      window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = prevOverflow;
     };
   }, [open, minDurationSec]);
@@ -70,7 +94,7 @@ export function InterruptionOverlay({
       aria-labelledby="interruption-title"
       aria-describedby="interruption-desc"
     >
-      <div className="interruption-panel stack-lg">
+      <div ref={dialogRef} className="interruption-panel stack-lg">
         <div className="panel-header-row">
           <div className="stack-sm">
             <p className="page-eyebrow">Controlled Interruption</p>
@@ -88,9 +112,10 @@ export function InterruptionOverlay({
         </p>
 
         <fieldset className="lookup-fieldset">
-          <legend className="field-label">Quick coordinator check (synthetic)</legend>
+          <legend className="field-label">Optional quick coordinator check (synthetic)</legend>
           <p className="field-help">
-            Which code below corresponds to <strong>FY27 Academic Study</strong>?
+            Which code below corresponds to <strong>FY27 Academic Study</strong>? (Optional — the
+            same prompt appears in both modes.)
           </p>
           <div className="lookup-options">
             {CHECK_OPTIONS.map((opt) => (
@@ -108,7 +133,14 @@ export function InterruptionOverlay({
           </div>
         </fieldset>
 
-        <div className="actions-row" style={{ justifyContent: 'flex-end' }}>
+        <div className="form-footer">
+          {onRequestWithdraw ? (
+            <Button variant="ghost" onClick={onRequestWithdraw}>
+              Withdraw / End Session
+            </Button>
+          ) : (
+            <span />
+          )}
           <Button
             variant="primary"
             disabled={!canReturn}

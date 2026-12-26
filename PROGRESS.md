@@ -2,9 +2,9 @@
 
 ## Current Status
 
-- **Active Phase:** Milestone 6 — Research Readiness, UI/UX Polish, Performance & External Audit Prep (`feat/milestone-6-polish`; Awaiting External Comprehensive Audit)
-- **Application Code:** React 19 + Vite 6 + lazy-loaded Recharts Evaluation Lab (`−60.5%` initial JS), derived post-interruption metrics (`M5-002`), Quick Demo workflow, Vitest 5 (**43/43 passing**), `0` npm vulnerabilities
-- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (`main` stable at `cc47061`; M6 on branch `feat/milestone-6-polish`)
+- **Active Phase:** Milestone 7 — Independent Audit Remediation `IA-016`–`IA-027` (`feat/milestone-7-audit-remediation`; Awaiting Review)
+- **Application Code:** React 19 + Vite 6 + Protocol `v1.1`, enforced 4-order counterbalancing, strict recomputed SUS/TLX validation, matched-subset paired stats, validated `ContextCapsule`, event-log JSON export, Vitest 5 (**50/50 ×2 passing**), `0` npm vulnerabilities
+- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (`main` stable at `cc47061`; M7 on branch `feat/milestone-7-audit-remediation`)
 
 ## Phase Tracker
 
@@ -119,4 +119,14 @@
 - **Known limitations:** Interactive `375px`/`390px` DevTools and live overlay/recovery screenshots remain `NOT VERIFIED`; no real participant data collected yet.
 - **Audit findings:** Recorded in `docs/audits/07_MILESTONE_6_RESEARCH_READINESS_AUDIT.md`.
 - **Git commit hash:** Recorded on `feat/milestone-6-polish` (`D:\ContextClue-M6-Review.zip` generated).
-- **GitHub synchronization status:** Pushed to `origin/feat/milestone-6-polish`.
+- **GitHub synchronization status:** Pushed to `origin/feat/milestone-6-polish` (`7d528fb`).
+
+### Milestone 7 — Independent Audit Remediation (`IA-016`–`IA-027`) (2026-12-26) — **IN REVIEW (`feat/milestone-7-audit-remediation`)**
+
+- **Implementation summary:** Resolved all 12 independent audit findings (`IA-016`–`IA-027`), bumped `PROTOCOL_VERSION` to `1.1`, enforced 4-order counterbalancing, prevented corrupt-history overwrite & added save-failure retry/backup, recomputed SUS/TLX on validation, switched paired analytics to identical matched subsets, added changed-constraint-only error tracking & event-log JSON export, hardened `InterruptionOverlay` focus/scroll/withdraw, added participant briefing & consent reset, added Quick Demo conflict dialog, validated `ContextCapsule` step completion, made `.npmrc` portable (`cache=.npm-cache`), and stabilized lazy `LabPage` tests.
+- **Files changed:** See `docs/audits/08_MILESTONE_7_INDEPENDENT_AUDIT_REMEDIATION.md`.
+- **Test results:** ESLint `PASS` (0 errors/warnings), 2 consecutive Vitest runs `PASS` (**`50 passed / 50`** each in `1.71s` / `1.67s`), Vite build `PASS` (`0` warnings), full & `--omit=dev` `npm audit` `PASS` (`0` vulnerabilities). `npm ci` blocked by external `esbuild.exe` lock.
+- **Known limitations:** Interactive `375px`/`390px` DevTools and live console checks remain `NOT VERIFIED`; `npm ci` needs external dev server closed.
+- **Audit findings:** Recorded in `docs/audits/08_MILESTONE_7_INDEPENDENT_AUDIT_REMEDIATION.md`.
+- **Git commit hash:** Recorded on `feat/milestone-7-audit-remediation`.
+- **GitHub synchronization status:** Pushed to `origin/feat/milestone-7-audit-remediation`.

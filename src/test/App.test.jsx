@@ -26,8 +26,8 @@ describe('ContextClue application shell & routing', () => {
     expect(screen.getByRole('link', { name: 'Run Task' })).toHaveAttribute('aria-current', 'page');
 
     fireEvent.click(screen.getByRole('link', { name: 'Evaluation Lab' }));
-    expect(await screen.findByRole('heading', { name: 'Evaluation Lab' })).toBeInTheDocument();
-    expect(await screen.findByText(/no formal sessions recorded yet/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Evaluation Lab' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText(/no formal sessions recorded yet/i, {}, { timeout: 5000 })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: 'Methodology' }));
     expect(
@@ -40,7 +40,7 @@ describe('ContextClue application shell & routing', () => {
     window.location.hash = '#/lab';
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: 'Evaluation Lab' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Evaluation Lab' }, { timeout: 5000 })).toBeInTheDocument();
     const skipLink = screen.getByRole('link', { name: /skip to main content/i });
     fireEvent.click(skipLink);
 

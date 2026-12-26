@@ -10,15 +10,18 @@ import {
   detectEnvironmentChanges,
   EVENT_TYPES,
   getMonotonicMs,
-  getOrderForParticipant,
+  getNextRequiredTrial,
   hasDuplicateTrial,
-  isTaskProgressEvent,
+  isResumptionStopEvent,
   isValidParticipantId,
   normalizeParticipantId,
   PROTOCOL_VERSION,
+  RECORD_SCHEMA_VERSION,
+  SESSION_STATUSES,
   SESSION_TYPES,
   TRIAL_STATES,
-  transitionTrialState
+  transitionTrialState,
+  triggerFileDownload
 } from '../../engine/index.js';
 import {
   loadEvaluationSessions,
@@ -30,6 +33,7 @@ import {
   writeStoredJson
 } from '../../state/storage.js';
 import { Button } from '../common/Button.jsx';
+import { ConfirmDialog } from '../common/ConfirmDialog.jsx';
 import { NoticeBanner } from '../common/NoticeBanner.jsx';
 import { QuestionnaireForm } from '../evaluation/QuestionnaireForm.jsx';
 import { InterruptionOverlay } from '../interruption/InterruptionOverlay.jsx';
@@ -55,7 +59,11 @@ function readSavedActiveTrial() {
   return res.ok && res.value ? res.value : null;
 }
 
-export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC, initialDemoMode = null }) {
+export function TrialRunner({
+  minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
+  initialDemoMode = null,
+  onClearDemo = null
+}) {
   const [setupParticipantId, setSetupParticipantId] = useState(initialDemoMode ? 'DEMO1' : 'P01');
   const [setupSessionType, setSetupSessionType] = useState(SESSION_TYPES.DEMO);
   const [setupConsent, setSetupConsent] = useState(false);
@@ -63,6 +71,9 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
   const [setupScenarioId, setSetupScenarioId] = useState('S1');
   const [setupError, setSetupError] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
+  const [saveFailure, setSaveFailure] = useState(null); // IA-019: preserves record on save failure
+  const [confirmEndOpen, setConfirmEndOpen] = useState(false);
+  const [demoConflict, setDemoConflict] = useState(false);
 
   const [trial, setTrial] = useState(() => {
     const saved = readSavedActiveTrial();
@@ -79,6 +90,25 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
         }
       : saved;
   });
+
+  // IA-025: Never silently restore a formal trial when launching a Quick Demo
+  useEffect(() => {
+    if (initialDemoMode && trial && !trial.isDemo) {
+      setDemoConflict(true);
+    } else {
+      setDemoConflict(false);
+    }
+  }, [initialDemoMode, trial]);
+
+  // Keep setup mode synced with demo launch when no active trial exists
+  useEffect(() => {
+    if (!trial && initialDemoMode) {
+      setSetupSessionType(SESSION_TYPES.DEMO);
+      setSetupParticipantId('DEMO1');
+      setSetupMode(initialDemoMode === 'B' ? 'B' : 'A');
+      setSetupConsent(false);
+    }
+  }, [initialDemoMode, trial]);
 
   const [focusRequest, setFocusRequest] = useState(null);
   const [showRecoveryPanel, setShowRecoveryPanel] = useState(() => {
@@ -104,6 +134,19 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
         }
   );
 
+  // IA-024: Reset informed consent whenever participant ID or session type changes
+  const handleParticipantIdChange = (nextVal) => {
+    setSetupParticipantId(nextVal);
+    setSetupConsent(false);
+    if (setupError) setSetupError('');
+  };
+
+  const handleSessionTypeChange = (nextType) => {
+    setSetupSessionType(nextType);
+    setSetupConsent(false);
+    if (setupError) setSetupError('');
+  };
+
   useEffect(() => {
     if (!trial) return;
     writeStoredJson(STORAGE_KEYS.ACTIVE_SESSION, {
@@ -121,8 +164,12 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
       const nextStateUpdate = { ...prev, events: nextEvents };
 
       if (prev.state === TRIAL_STATES.RETURNED && !timingsRef.current.timingInvalidated) {
+        // IA-022: Equivalent resumption-lag stop condition in BOTH modes
         if (
-          isTaskProgressEvent(evt) &&
+          isResumptionStopEvent(evt, {
+            impactedFieldIds: ['unitCost'],
+            requiredFieldIds: ['totalEstimate', 'justification', 'policyAck']
+          }) &&
           timingsRef.current.firstCorrectActionMonoMs === null
         ) {
           timingsRef.current.firstCorrectActionMonoMs = evt.monotonicMs;
@@ -148,37 +195,56 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
     return evt;
   }, []);
 
-  const suggestedOrder = getOrderForParticipant(setupParticipantId);
+  const existingSessions = loadEvaluationSessions().value || [];
+  const sequenceInfo = getNextRequiredTrial(existingSessions, setupParticipantId, setupSessionType);
+  const isStrictOrder = setupSessionType !== SESSION_TYPES.DEMO;
+
+  const activeMode = isStrictOrder && sequenceInfo.nextTrial ? sequenceInfo.nextTrial.mode : setupMode;
+  const activeScenarioId =
+    isStrictOrder && sequenceInfo.nextTrial ? sequenceInfo.nextTrial.scenarioId : setupScenarioId;
 
   const startTrial = () => {
     const pid = normalizeParticipantId(setupParticipantId);
     if (!isValidParticipantId(pid)) {
-      setSetupError('Enter a valid anonymous participant ID (2–16 letters, numbers, - or _). Do not use real names.');
+      setSetupError(
+        'Enter a valid anonymous participant ID (2–16 letters, numbers, - or _). Do not use real names.'
+      );
       return;
     }
-    if (setupSessionType !== SESSION_TYPES.DEMO && !setupConsent) {
+    if (isStrictOrder && !setupConsent) {
       setSetupError('Participant informed consent must be confirmed before starting a pilot or formal session.');
       return;
     }
+    if (isStrictOrder && sequenceInfo.allComplete) {
+      setSetupError(
+        `Participant ${pid} has already completed both required ${setupSessionType} trials for ${sequenceInfo.orderDef.label}.`
+      );
+      return;
+    }
 
-    const existing = loadEvaluationSessions().value || [];
+    const chosenMode = activeMode;
+    const chosenScenarioId = activeScenarioId;
+    const trialNumber = isStrictOrder ? sequenceInfo.nextTrial.trialNumber : 1;
+
     if (
-      hasDuplicateTrial(existing, {
+      isStrictOrder &&
+      hasDuplicateTrial(existingSessions, {
         participantId: pid,
         sessionType: setupSessionType,
-        mode: setupMode,
-        scenarioId: setupScenarioId
+        mode: chosenMode,
+        scenarioId: chosenScenarioId
       })
     ) {
       setSetupError(
-        `A non-abandoned ${setupSessionType} session already exists for ${pid} (Mode ${setupMode}, ${setupScenarioId}).`
+        `A non-abandoned ${setupSessionType} session already exists for ${pid} (Mode ${chosenMode}, ${chosenScenarioId}).`
       );
       return;
     }
 
     setSetupError('');
     setSavedNotice('');
-    const scenario = SCENARIOS[setupScenarioId];
+    setSaveFailure(null);
+    const scenario = SCENARIOS[chosenScenarioId];
     const trialId = `trial_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     interruptionTriggeredRef.current = false;
     mutationAppliedRef.current = false;
@@ -201,14 +267,16 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
 
     setShowRecoveryPanel(false);
     setFocusRequest(null);
+    setDemoConflict(false);
     setTrial({
       trialId,
       participantId: pid,
       sessionType: setupSessionType,
       protocolVersion: PROTOCOL_VERSION,
-      counterbalanceOrder: suggestedOrder.order,
-      consentGiven: setupConsent || setupSessionType === SESSION_TYPES.DEMO,
-      mode: setupMode,
+      counterbalanceOrder: sequenceInfo.orderDef.order,
+      trialNumber,
+      consentGiven: isStrictOrder ? setupConsent : true,
+      mode: chosenMode,
       scenarioId: scenario.id,
       isDemo: setupSessionType === SESSION_TYPES.DEMO,
       state: TRIAL_STATES.ACTIVE,
@@ -216,6 +284,8 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
       liveEnv: { ...scenario.initialEnv },
       mutationApplied: false,
       interruptionTriggered: false,
+      interruptionCompleted: false,
+      lookupResponse: '',
       capsule: null,
       changes: [],
       recoveryDismissed: false,
@@ -227,8 +297,7 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
       reloadedNotice: false,
       draftSnapshot: null,
       lastFieldId: null,
-      events: [startEvt],
-      questionnaireSaved: false
+      events: [startEvt]
     });
   };
 
@@ -244,7 +313,7 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
         timingsRef.current.interruptedMonoMs = monoNow;
       }
 
-      const snap = latestDraftRef.current || { stepIndex: 0, values: {} };
+      const snap = latestDraftRef.current || { stepIndex: 0, visitedMaxStep: 0, values: {} };
       const fieldId = sourceFieldId || lastFieldIdRef.current;
 
       const capsule =
@@ -253,6 +322,7 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
               trialId: trial.trialId,
               scenario,
               stepIndex: snap.stepIndex ?? 0,
+              visitedMaxStep: snap.visitedMaxStep ?? snap.stepIndex ?? 0,
               values: snap.values || {},
               lastFieldId: fieldId,
               envSnapshot: trial.preEnv
@@ -301,20 +371,28 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
   );
 
   const handleCommittedField = useCallback(
-    ({ stepIndex, fieldId }) => {
+    ({ stepIndex, fieldId, value }) => {
       if (!trial || trial.state !== TRIAL_STATES.ACTIVE) return;
       if (interruptionTriggeredRef.current) return;
 
       const scenario = SCENARIOS[trial.scenarioId];
       const cp = scenario.interruptionCheckpoint;
-      if (cp && cp.trigger === 'field_commit' && stepIndex === cp.stepIndex && fieldId === cp.afterFieldId) {
+      if (
+        cp &&
+        cp.trigger === 'field_commit' &&
+        stepIndex === cp.stepIndex &&
+        fieldId === cp.afterFieldId &&
+        value !== '' &&
+        value !== undefined &&
+        value !== null
+      ) {
         triggerInterruption(fieldId);
       }
     },
     [trial, triggerInterruption]
   );
 
-  const handleReturnFromInterruption = useCallback(() => {
+  const handleReturnFromInterruption = useCallback((selectedLookupCode = '') => {
     const monoNow = getMonotonicMs();
     if (!timingsRef.current.timingInvalidated && timingsRef.current.resumedMonoMs === null) {
       timingsRef.current.resumedMonoMs = monoNow;
@@ -329,10 +407,18 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
       if (!prev || prev.state !== TRIAL_STATES.INTERRUPTED) return prev;
       if (prev.mode === 'B') {
         setShowRecoveryPanel(true);
+      } else {
+        setFocusRequest({
+          requestId: `ret_${Date.now()}`,
+          stepIndex: prev.draftSnapshot?.stepIndex ?? 2,
+          fieldId: prev.lastFieldId || 'unitCost'
+        });
       }
       return {
         ...prev,
         state: transitionTrialState(prev.state, TRIAL_STATES.RETURNED),
+        interruptionCompleted: true,
+        lookupResponse: selectedLookupCode || '',
         resumedAt: new Date().toISOString(),
         events: appendUniqueEvent(prev.events, retEvt)
       };
@@ -376,6 +462,11 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
     });
     setShowRecoveryPanel(false);
     setTrial((prev) => (prev ? { ...prev, recoveryDismissed: true } : prev));
+    setFocusRequest({
+      requestId: `dismiss_${Date.now()}`,
+      stepIndex: trial?.capsule?.stepIndex ?? 2,
+      fieldId: trial?.capsule?.lastFieldId || 'unitCost'
+    });
   };
 
   const handleTrialCompleted = useCallback(({ submissionId, submittedAt }) => {
@@ -397,36 +488,65 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
     });
   }, []);
 
-  const persistFinalSession = (questionnaire) => {
-    if (!trial) return;
+  const buildFinalRecord = (questionnaire, statusOverride = null, exclusionOverride = '') => {
     const events = trial.events || [];
     const validationErrors = events.filter((e) => e.type === EVENT_TYPES.VALIDATION_ERROR).length;
     const t = trial.computedTimings || {};
+
+    // IA-017: Missed required interruption invalidates formal/pilot trial
+    const missedInterruption = !trial.isDemo && !trial.interruptionTriggered;
     const timingInvalidated = Boolean(trial.timingInvalidated || t.timingInvalidated);
+    const questionnaireSkipped = questionnaire?.status !== 'completed';
+
+    let finalStatus = statusOverride || SESSION_STATUSES.COMPLETED;
+    let exclusionReason = exclusionOverride;
+
+    if (!statusOverride) {
+      if (missedInterruption) {
+        finalStatus = SESSION_STATUSES.INVALIDATED;
+        exclusionReason = 'missed_required_interruption';
+      } else if (timingInvalidated) {
+        finalStatus = SESSION_STATUSES.INVALIDATED;
+        exclusionReason = 'page_reload_during_trial';
+      } else if (questionnaireSkipped) {
+        // IA-018: Skipping questionnaire saves as incomplete (never eligible completed!)
+        finalStatus = SESSION_STATUSES.INCOMPLETE;
+        exclusionReason = 'questionnaire_skipped';
+      }
+    }
+
     const derived = computePostInterruptionMetrics(events, {
       affectedStepIndex: SCENARIOS[trial.scenarioId]?.interruptionCheckpoint?.stepIndex ?? 2,
+      changedConstraintKeys: ['unitCap'],
       timingInvalidated
     });
 
-    const record = {
+    return {
+      schemaVersion: RECORD_SCHEMA_VERSION,
       sessionId: trial.trialId,
-      participantId: trial.participantId || 'DEMO',
+      participantId: trial.participantId || 'DEMO1',
       sessionType: trial.sessionType || (trial.isDemo ? SESSION_TYPES.DEMO : SESSION_TYPES.FORMAL),
       protocolVersion: trial.protocolVersion || PROTOCOL_VERSION,
       counterbalanceOrder: trial.counterbalanceOrder ?? null,
+      trialNumber: trial.trialNumber ?? null,
+      consentGiven: Boolean(trial.consentGiven),
       mode: trial.mode,
       scenarioId: trial.scenarioId,
-      status: trial.state === TRIAL_STATES.COMPLETED ? 'completed' : 'abandoned',
+      status: finalStatus,
       timingInvalidated,
       refreshCount: trial.reloadedNotice ? 1 : 0,
-      exclusionReason: trial.timingInvalidated ? 'page_reload_during_trial' : '',
+      exclusionReason,
+      interruptionCompleted: Boolean(trial.interruptionCompleted),
+      lookupResponse: trial.lookupResponse || '',
       startedAt: trial.startedAt,
       interruptedAt: trial.interruptedAt,
       resumedAt: trial.resumedAt,
       completedAt: trial.completedAt,
       telemetry: {
+        totalElapsedMs: t.totalElapsedMs ?? null,
         resumptionLagMs: t.resumptionLagMs ?? null,
         recoveryNavTimeMs: t.recoveryNavTimeMs ?? null,
+        constraintCorrectionTimeMs: t.constraintCorrectionTimeMs ?? null,
         activeTaskTimeMs: t.activeTaskTimeMs ?? null,
         interruptionDurationMs: t.interruptionDurationMs ?? null,
         validationErrors,
@@ -436,9 +556,17 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
       questionnaire,
       events
     };
+  };
 
+  // IA-019: Remove active session ONLY after successful save; keep record for Retry/Backup on failure
+  const attemptPersistRecord = (record) => {
     const res = saveEvaluationSession(record);
+    if (!res.ok) {
+      setSaveFailure({ record, reason: res.reason });
+      return;
+    }
     removeStoredKey(STORAGE_KEYS.ACTIVE_SESSION);
+    setSaveFailure(null);
     setShowRecoveryPanel(false);
     setFocusRequest(null);
     setTrial(null);
@@ -446,25 +574,68 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
     interruptionTriggeredRef.current = false;
     mutationAppliedRef.current = false;
     setSavedNotice(
-      res.ok
-        ? `Session ${record.participantId} (Mode ${record.mode}, ${record.scenarioId}) saved locally.`
-        : `Session finished, but could not save to Evaluation Lab (${res.reason}).`
+      `Session ${record.participantId} (Mode ${record.mode}, ${record.scenarioId}, status: ${record.status}) saved locally.`
     );
   };
 
-  const handleEndTrial = () => {
+  const handleWithdrawDiscard = () => {
     removeStoredKey(STORAGE_KEYS.ACTIVE_SESSION);
+    setConfirmEndOpen(false);
+    setSaveFailure(null);
     setShowRecoveryPanel(false);
     setFocusRequest(null);
     setTrial(null);
     latestDraftRef.current = null;
     interruptionTriggeredRef.current = false;
     mutationAppliedRef.current = false;
+    setSavedNotice('Session withdrawn — no participant record was retained.');
+  };
+
+  const handleEndAsAbandoned = () => {
+    if (!trial) return;
+    const record = buildFinalRecord(
+      { status: 'incomplete', sus: null, rawTlx: null, comment: '' },
+      SESSION_STATUSES.ABANDONED,
+      'ended_before_completion'
+    );
+    setConfirmEndOpen(false);
+    attemptPersistRecord(record);
   };
 
   const handleDraftSnapshot = useCallback((snapshot) => {
     latestDraftRef.current = snapshot;
   }, []);
+
+  if (demoConflict && trial) {
+    return (
+      <section className="panel stack-md" aria-labelledby="demo-conflict-heading">
+        <h2 id="demo-conflict-heading">An active session is already in progress</h2>
+        <p className="muted">
+          You have an active <strong>{trial.sessionType}</strong> session ({trial.participantId},
+          Mode {trial.mode}, {trial.scenarioId}). Quick Demo will not overwrite it silently.
+        </p>
+        <div className="actions-row">
+          <Button variant="primary" onClick={() => setDemoConflict(false)}>
+            Resume Existing Session
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              handleWithdrawDiscard();
+              setDemoConflict(false);
+            }}
+          >
+            Discard Existing &amp; Setup Demo
+          </Button>
+          {onClearDemo ? (
+            <Button variant="ghost" onClick={() => { onClearDemo(); setDemoConflict(false); }}>
+              Cancel
+            </Button>
+          ) : null}
+        </div>
+      </section>
+    );
+  }
 
   if (!trial) {
     return (
@@ -473,15 +644,18 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
           <p className="page-eyebrow">Controlled Task Runner · Protocol v{PROTOCOL_VERSION}</p>
           <h2 id="trial-setup-heading">Start a Guided Session</h2>
           <p className="muted">
-            Configure an anonymous session below. Mode and scenario are locked while a session is
-            active, and demo/pilot records remain separated from formal study analytics.
+            Configure an anonymous session below. Demo, Pilot, and Formal Study records are stored
+            separately.
           </p>
         </div>
 
-        {savedNotice ? (
-          <NoticeBanner title="Session recorded">{savedNotice}</NoticeBanner>
-        ) : null}
+        <NoticeBanner title="Participant briefing &amp; privacy">
+          This activity studies how people complete and resume multi-step digital requests.
+          Participation is voluntary, you may withdraw at any time without penalty or grading
+          consequences, and all data uses anonymous codes stored locally in your browser only.
+        </NoticeBanner>
 
+        {savedNotice ? <NoticeBanner title="Session status">{savedNotice}</NoticeBanner> : null}
         {setupError ? (
           <NoticeBanner title="Check session setup" tone="warning">
             {setupError}
@@ -499,13 +673,12 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
               className="field-control"
               value={setupParticipantId}
               placeholder="e.g., P01"
-              onChange={(e) => setSetupParticipantId(e.target.value)}
+              onChange={(e) => handleParticipantIdChange(e.target.value)}
             />
             <p className="field-help">
-              Suggested rotation: <strong>{suggestedOrder.label}</strong> (
-              Mode {suggestedOrder.trials[0].mode}/{suggestedOrder.trials[0].scenarioId} → Mode{' '}
-              {suggestedOrder.trials[1].mode}/{suggestedOrder.trials[1].scenarioId}). Do not enter
-              real names or roll numbers.
+              Assigned rotation: <strong>{sequenceInfo.orderDef.label}</strong> (
+              Trial 1: Mode {sequenceInfo.orderDef.trials[0].mode}/{sequenceInfo.orderDef.trials[0].scenarioId},
+              Trial 2: Mode {sequenceInfo.orderDef.trials[1].mode}/{sequenceInfo.orderDef.trials[1].scenarioId}).
             </p>
           </div>
 
@@ -513,9 +686,9 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
             <legend className="field-label">Session Type</legend>
             <div className="lookup-options">
               {[
-                { id: SESSION_TYPES.DEMO, label: 'Demonstration (manual trigger enabled)' },
-                { id: SESSION_TYPES.PILOT, label: 'Pilot Study (excluded from formal stats)' },
-                { id: SESSION_TYPES.FORMAL, label: 'Formal Study (counterbalanced evaluation)' }
+                { id: SESSION_TYPES.DEMO, label: 'Demonstration (free choice & manual trigger)' },
+                { id: SESSION_TYPES.PILOT, label: 'Pilot Study (enforced order, excluded from formal stats)' },
+                { id: SESSION_TYPES.FORMAL, label: 'Formal Study (enforced counterbalancing)' }
               ].map((st) => (
                 <label key={st.id} className="checkbox-label">
                   <input
@@ -523,7 +696,7 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
                     name="session-type"
                     value={st.id}
                     checked={setupSessionType === st.id}
-                    onChange={() => setSetupSessionType(st.id)}
+                    onChange={() => handleSessionTypeChange(st.id)}
                   />
                   <span>{st.label}</span>
                 </label>
@@ -533,15 +706,17 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
         </div>
 
         <div className="grid-two">
-          <fieldset className="lookup-fieldset">
-            <legend className="field-label">Interface Mode</legend>
+          <fieldset className="lookup-fieldset" disabled={isStrictOrder}>
+            <legend className="field-label">
+              Interface Mode {isStrictOrder ? '(Locked by counterbalancing)' : ''}
+            </legend>
             <div className="lookup-options">
               <label className="checkbox-label">
                 <input
                   type="radio"
                   name="trial-mode"
                   value="A"
-                  checked={setupMode === 'A'}
+                  checked={activeMode === 'A'}
                   onChange={() => setSetupMode('A')}
                 />
                 <span>Mode A — Conventional Baseline</span>
@@ -551,7 +726,7 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
                   type="radio"
                   name="trial-mode"
                   value="B"
-                  checked={setupMode === 'B'}
+                  checked={activeMode === 'B'}
                   onChange={() => setSetupMode('B')}
                 />
                 <span>Mode B — ContextClue Recovery</span>
@@ -559,8 +734,10 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
             </div>
           </fieldset>
 
-          <fieldset className="lookup-fieldset">
-            <legend className="field-label">Scenario</legend>
+          <fieldset className="lookup-fieldset" disabled={isStrictOrder}>
+            <legend className="field-label">
+              Scenario {isStrictOrder ? '(Locked by counterbalancing)' : ''}
+            </legend>
             <div className="lookup-options">
               {SCENARIO_LIST.map((s) => (
                 <label key={s.id} className="checkbox-label">
@@ -568,7 +745,7 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
                     type="radio"
                     name="trial-scenario"
                     value={s.id}
-                    checked={setupScenarioId === s.id}
+                    checked={activeScenarioId === s.id}
                     onChange={() => setSetupScenarioId(s.id)}
                   />
                   <span>{s.id}: {s.title}</span>
@@ -578,7 +755,7 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
           </fieldset>
         </div>
 
-        {setupSessionType !== SESSION_TYPES.DEMO ? (
+        {isStrictOrder ? (
           <label className="checkbox-label">
             <input
               type="checkbox"
@@ -586,15 +763,52 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
               onChange={(e) => setSetupConsent(e.target.checked)}
             />
             <span>
-              I confirm voluntary informed consent has been obtained and no personally identifiable
-              information is entered.
+              I confirm voluntary informed consent has been obtained for{' '}
+              <strong>{normalizeParticipantId(setupParticipantId) || 'this participant'}</strong>{' '}
+              and no personally identifiable information is entered.
             </span>
           </label>
         ) : null}
 
         <div className="actions-row">
-          <Button variant="primary" onClick={startTrial}>
-            Start Session
+          <Button
+            variant="primary"
+            disabled={isStrictOrder && sequenceInfo.allComplete}
+            onClick={startTrial}
+          >
+            {isStrictOrder && sequenceInfo.allComplete
+              ? 'All Assigned Trials Completed'
+              : 'Start Session'}
+          </Button>
+        </div>
+      </section>
+    );
+  }
+
+  if (saveFailure) {
+    return (
+      <section className="panel stack-md" aria-labelledby="save-failure-heading">
+        <h2 id="save-failure-heading">Could not save session to browser storage</h2>
+        <NoticeBanner title="Your completed data is preserved" tone="warning">
+          Storage save failed (<code>{saveFailure.reason}</code>). Your completed session and
+          questionnaire responses are still safe in memory. Retry saving or download a local JSON
+          backup before closing this tab.
+        </NoticeBanner>
+        <div className="actions-row">
+          <Button variant="primary" onClick={() => attemptPersistRecord(saveFailure.record)}>
+            Retry Save
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              triggerFileDownload(
+                JSON.stringify(saveFailure.record, null, 2),
+                `contextclue-backup-${saveFailure.record.sessionId}.json`,
+                'application/json'
+              )
+            }
+          >
+            Download Local JSON Backup
           </Button>
         </div>
       </section>
@@ -607,14 +821,18 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
         <div className="trial-bar">
           <div className="trial-bar-meta">
             <span className="status-tag">
-              {trial.participantId || 'DEMO'} · Mode {trial.mode} · {trial.scenarioId}
+              {trial.participantId || 'DEMO1'} · Mode {trial.mode} · {trial.scenarioId}
             </span>
             <span className="status-tag status-tag-ready">Task Completed</span>
           </div>
         </div>
         <QuestionnaireForm
-          onComplete={(q) => persistFinalSession(q)}
-          onSkip={() => persistFinalSession({ status: 'incomplete', sus: null, rawTlx: null, comment: '' })}
+          onComplete={(q) => attemptPersistRecord(buildFinalRecord(q))}
+          onSkip={() =>
+            attemptPersistRecord(
+              buildFinalRecord({ status: 'incomplete', sus: null, rawTlx: null, comment: '' })
+            )
+          }
         />
       </div>
     );
@@ -625,11 +843,15 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
 
   return (
     <div className="stack-lg">
-      <div className="trial-bar">
+      <div
+        className="trial-bar"
+        aria-hidden={isInterrupted ? 'true' : undefined}
+        inert={isInterrupted}
+      >
         <div className="trial-bar-meta">
           <span className="status-tag">
             Mode {trial.mode} · {trial.scenarioId}
-            {trial.isDemo ? ' · Demo' : ''}
+            {trial.isDemo ? ' · Demo' : ` · Trial ${trial.trialNumber || 1}`}
           </span>
           <span className="status-tag">State: {trial.state}</span>
           {trial.timingInvalidated ? (
@@ -645,7 +867,7 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
               Trigger Interruption Now (Demo)
             </Button>
           ) : null}
-          <Button variant="ghost" onClick={handleEndTrial}>
+          <Button variant="ghost" onClick={() => setConfirmEndOpen(true)}>
             End Session
           </Button>
         </div>
@@ -689,6 +911,7 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
             didChange: evt.meta?.didChange,
             isUserInitiated: evt.meta?.isUserInitiated,
             constraintError: evt.meta?.constraintError,
+            constraintKey: evt.meta?.constraintKey,
             fromStepIndex: evt.meta?.fromStepIndex
           })}
           focusRequest={focusRequest}
@@ -697,9 +920,20 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC,
       </div>
 
       <InterruptionOverlay
-        open={isInterrupted}
+        open={isInterrupted && !confirmEndOpen}
         minDurationSec={minInterruptionSec}
         onReturn={handleReturnFromInterruption}
+        onRequestWithdraw={() => setConfirmEndOpen(true)}
+      />
+
+      <ConfirmDialog
+        open={confirmEndOpen}
+        title="End this active session?"
+        message="You may withdraw without saving any record, or end and record this trial as abandoned (excluded from primary comparisons)."
+        confirmLabel="Record as Abandoned"
+        cancelLabel="Return to Session"
+        onConfirm={handleEndAsAbandoned}
+        onCancel={() => setConfirmEndOpen(false)}
       />
     </div>
   );

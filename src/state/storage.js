@@ -210,25 +210,35 @@ export function resetSeenDraftLoads() {
 }
 
 export function loadEvaluationSessions() {
-  const res = readStoredJson(STORAGE_KEYS.SESSIONS, [], (payload) => {
+  return readStoredJson(STORAGE_KEYS.SESSIONS, [], (payload) => {
     if (!Array.isArray(payload)) {
       return { valid: false, reason: 'invalid_shape' };
     }
     const allValid = payload.every((item) => validateSessionRecord(item).valid);
     return { valid: allValid, reason: allValid ? 'ok' : 'invalid_session_record' };
   });
-  return res;
 }
 
+/**
+ * IA-019: NEVER silently overwrite corrupt or unsupported session history!
+ * Returns { ok: false, reason: 'corrupt_history' } if existing history cannot be validated.
+ * Handles duplicate sessionId saves idempotently ({ ok: true, reason: 'duplicate_noop' }).
+ */
 export function saveEvaluationSession(record) {
   const check = validateSessionRecord(record);
   if (!check.valid) {
     return { ok: false, reason: check.reason };
   }
   const loaded = loadEvaluationSessions();
+  if (!loaded.ok && loaded.reason !== 'empty') {
+    if (loaded.reason === 'unavailable') {
+      return { ok: false, reason: 'unavailable' };
+    }
+    return { ok: false, reason: 'corrupt_history' };
+  }
   const current = Array.isArray(loaded.value) ? loaded.value : [];
   if (current.some((s) => s.sessionId === record.sessionId)) {
-    return { ok: false, reason: 'duplicate_session_id' };
+    return { ok: true, reason: 'duplicate_noop' };
   }
   const next = [...current, { ...record, schemaVersion: STORAGE_SCHEMA_VERSION }];
   return writeStoredJson(STORAGE_KEYS.SESSIONS, next);
@@ -236,6 +246,9 @@ export function saveEvaluationSession(record) {
 
 export function deleteEvaluationSession(sessionId) {
   const loaded = loadEvaluationSessions();
+  if (!loaded.ok && loaded.reason !== 'empty') {
+    return { ok: false, reason: loaded.reason === 'unavailable' ? 'unavailable' : 'corrupt_history' };
+  }
   const current = Array.isArray(loaded.value) ? loaded.value : [];
   const next = current.filter((s) => s.sessionId !== sessionId);
   return writeStoredJson(STORAGE_KEYS.SESSIONS, next);

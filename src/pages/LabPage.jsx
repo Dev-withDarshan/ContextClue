@@ -11,9 +11,11 @@ import {
 } from 'recharts';
 import {
   buildEvaluationSummary,
+  serializeEventLogsToJson,
   serializeSessionsToCsv,
   SESSION_TYPES,
-  triggerCsvDownload
+  triggerCsvDownload,
+  triggerFileDownload
 } from '../engine/index.js';
 import {
   clearAllEvaluationSessions,
@@ -99,6 +101,15 @@ export function LabPage({ onNavigate }) {
     triggerCsvDownload(csv, `contextclue-sessions-${new Date().toISOString().slice(0, 10)}.csv`);
   };
 
+  const handleExportEvents = () => {
+    const json = serializeEventLogsToJson(allSessions);
+    triggerFileDownload(
+      json,
+      `contextclue-events-${new Date().toISOString().slice(0, 10)}.json`,
+      'application/json'
+    );
+  };
+
   const handleConfirmDeleteSingle = () => {
     if (!pendingDeleteId) return;
     deleteEvaluationSession(pendingDeleteId);
@@ -132,6 +143,13 @@ export function LabPage({ onNavigate }) {
               onClick={handleExportCsv}
             >
               Export CSV ({allSessions.length})
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={allSessions.length === 0}
+              onClick={handleExportEvents}
+            >
+              Export Events JSON
             </Button>
             {allSessions.length > 0 ? (
               <Button variant="ghost" onClick={() => setConfirmClearAll(true)}>
@@ -288,6 +306,12 @@ export function LabPage({ onNavigate }) {
                     <td className="mono">{fmtNum(summary.metrics.postInterruptionConstraintErrors.modeA.mean)} ({summary.metrics.postInterruptionConstraintErrors.modeA.n})</td>
                     <td className="mono">{fmtNum(summary.metrics.postInterruptionConstraintErrors.modeB.mean)} ({summary.metrics.postInterruptionConstraintErrors.modeB.n})</td>
                     <td className="mono">{fmtNum(summary.metrics.postInterruptionConstraintErrors.diffBMinusA.mean)}</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Unnecessary interactions</strong></td>
+                    <td className="mono">{fmtNum(summary.metrics.unnecessaryInteractions.modeA.mean)} ({summary.metrics.unnecessaryInteractions.modeA.n})</td>
+                    <td className="mono">{fmtNum(summary.metrics.unnecessaryInteractions.modeB.mean)} ({summary.metrics.unnecessaryInteractions.modeB.n})</td>
+                    <td className="mono">{fmtNum(summary.metrics.unnecessaryInteractions.diffBMinusA.mean)}</td>
                   </tr>
                   <tr>
                     <td><strong>Raw TLX (lower better)</strong></td>

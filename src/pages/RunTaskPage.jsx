@@ -93,7 +93,7 @@ export function RunTaskPage({ initialDemoMode = null, onClearDemo = null }) {
       </section>
 
       {surface === 'trial' ? (
-        <TrialRunner initialDemoMode={initialDemoMode} />
+        <TrialRunner initialDemoMode={initialDemoMode} onClearDemo={onClearDemo} />
       ) : (
         <TaskWorkspace
           key={scenario.id}

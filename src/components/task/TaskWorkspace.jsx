@@ -432,6 +432,7 @@ export function TaskWorkspace({
         stepIndex: draft.stepIndex,
         fieldId: constraintField?.id || null,
         constraintError: Boolean(constraintField),
+        constraintKey: constraintField?.constraintKey || (constraintField?.type === 'date' ? 'deadline' : null),
         isValid: false,
         didChange: false,
         isUserInitiated: true
@@ -459,13 +460,18 @@ export function TaskWorkspace({
     const fullCheck = validateAllSteps(scenario, draft.values, env);
     if (!fullCheck.valid) {
       setErrors(fullCheck.errors);
-      const hasConstraintErr = Boolean(
-        fullCheck.errors.unitCost || fullCheck.errors.totalEstimate || fullCheck.errors.targetDate
-      );
+      const constraintKey = fullCheck.errors.unitCost
+        ? 'unitCap'
+        : fullCheck.errors.totalEstimate
+          ? 'totalCap'
+          : fullCheck.errors.targetDate
+            ? 'deadline'
+            : null;
       emitEvent(EVENT_TYPES.VALIDATION_ERROR, {
         stepIndex: draft.stepIndex,
         fieldId: fullCheck.errors.unitCost ? 'unitCost' : null,
-        constraintError: hasConstraintErr,
+        constraintError: Boolean(constraintKey),
+        constraintKey,
         isValid: false,
         didChange: false,
         isUserInitiated: true

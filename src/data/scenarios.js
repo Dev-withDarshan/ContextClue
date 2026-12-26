@@ -15,7 +15,7 @@ export const SCENARIOS = {
     referenceBrief: [
       'Event: Annual HCI Symposium (synthetic scenario)',
       'Requester code format: e.g., LAB-104 (do not enter real IDs or names)',
-      'Synthetic initial lodging quote: USD 200 per night (valid before cap updates)',
+      'Synthetic initial lodging quote: USD 200 per night',
       'Ensure your total estimate covers at least nights × lodging cost per night'
     ],
     initialEnv: {
@@ -169,7 +169,7 @@ export const SCENARIOS = {
     referenceBrief: [
       'Order: Usability Testing Kit Refresh (synthetic scenario)',
       'Requester code format: e.g., LAB-208 (do not enter real IDs or names)',
-      'Synthetic initial unit quote: USD 200 per unit (valid before cap updates)',
+      'Synthetic initial unit quote: USD 200 per unit',
       'Ensure your total estimate covers at least units × estimated unit cost'
     ],
     initialEnv: {

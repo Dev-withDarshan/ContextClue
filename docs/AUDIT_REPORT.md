@@ -11,6 +11,7 @@
 - [05_MILESTONE_4_CONTEXT_RECOVERY_AUDIT.md](./audits/05_MILESTONE_4_CONTEXT_RECOVERY_AUDIT.md) — Milestone 4 Interruption Simulator, immutable Context Capsule, Change-Awareness Engine, 3-zone Mode B Recovery Panel, monotonic timing, and `29/29` test evidence (2026-12-26).
 - [06_MILESTONE_5_EVALUATION_LAB_AUDIT.md](./audits/06_MILESTONE_5_EVALUATION_LAB_AUDIT.md) — Milestone 5 Evaluation Lab, 4-order counterbalancing, SUS & Raw NASA-TLX questionnaires, Recharts comparisons, formula-safe CSV export, and `40/40` test evidence (2026-12-26).
 - [07_MILESTONE_6_RESEARCH_READINESS_AUDIT.md](./audits/07_MILESTONE_6_RESEARCH_READINESS_AUDIT.md) — Milestone 6 derived post-interruption metrics (`M5-002`), lazy-loaded `LabPage` (`M5-001`), polished UI/Quick Demo, `43/43` tests, screenshots, and external audit prep (2026-12-26).
+- [08_MILESTONE_7_INDEPENDENT_AUDIT_REMEDIATION.md](./audits/08_MILESTONE_7_INDEPENDENT_AUDIT_REMEDIATION.md) — Milestone 7 remediation of `IA-016`–`IA-027`, protocol bump to `1.1`, `50/50` ×2 repeated test runs, and `0` npm vulnerabilities (2026-12-26).
 
 ## Open Findings Summary
 
@@ -42,6 +43,7 @@
 | IA-015 | Medium | Telemetry | **Resolved** | `isTaskProgressEvent` requires `isValid && didChange && isUserInitiated`, excluding invalid edits, unchanged blurs, focus changes, and recovery nav (`regressions.test.jsx` PASS). |
 | M5-001 | Informational | Performance | **Resolved** | Lazy-loaded `LabPage` (Recharts) via `React.lazy`: initial JS dropped `765.79 kB → 302.38 kB` (`−60.5%`), zero Vite chunk warnings. |
 | M5-002 | Medium | Telemetry | **Resolved** | Implemented `computePostInterruptionMetrics` deriving `postInterruptionConstraintErrors` and `unnecessaryInteractions` from deduplicated events (returns `null` when missing/invalidated; `m6Metrics.test.js` PASS). |
+| IA-016–IA-027 | High / Medium | Research Integrity & QA | **Resolved** | All 12 independent Milestone 6 audit findings remediated under protocol `v1.1` (see `08_MILESTONE_7_INDEPENDENT_AUDIT_REMEDIATION.md`; `50/50` ×2 Vitest runs PASS). |
 
 ## Phase 6 Audit Scope (Pending Implementation)
 

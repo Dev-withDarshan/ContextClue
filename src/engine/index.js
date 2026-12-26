@@ -8,8 +8,10 @@ export { isValidCalendarDate, validateField, validateStep, validateAllSteps } fr
 export {
   EVENT_CATEGORIES,
   EVENT_TYPES,
+  VALID_EVENT_TYPE_SET,
   getMonotonicMs,
   isTaskProgressEvent,
+  isResumptionStopEvent,
   createInteractionEvent,
   appendUniqueEvent
 } from './events.js';
@@ -33,15 +35,20 @@ export {
   CSV_COLUMNS,
   sanitizeCsvCell,
   serializeSessionsToCsv,
+  serializeEventLogsToJson,
+  triggerFileDownload,
   triggerCsvDownload
 } from './csvExport.js';
 export {
   PROTOCOL_VERSION,
+  RECORD_SCHEMA_VERSION,
   SESSION_TYPES,
+  SESSION_STATUSES,
   COUNTERBALANCE_ORDERS,
   normalizeParticipantId,
   isValidParticipantId,
   getOrderForParticipant,
+  getNextRequiredTrial,
   hasDuplicateTrial,
   isEligibleFormalTrial,
   validateSessionRecord,
