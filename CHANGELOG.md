@@ -35,7 +35,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- None.
+- Updated `.gitignore` to exclude project-local `.tools/`, `.npm-cache/`, and `.tmp/`.
+
+### Added (Milestone 2 — `feat/milestone-2-foundation`)
+
+- Scaffolded minimal React 19 + Vite 6 + ESLint 9 + Vitest 3 application inside `D:\ContextClue` with project-local `.npmrc` cache on `D:`.
+- Added calm, accessible CSS design system (`src/styles/tokens.css`, `global.css`, `components.css`) with WCAG AA tokens, `:focus-visible`, and `prefers-reduced-motion`.
+- Added reusable UI components (`Button`, `NoticeBanner`, `StatusTag`, `EmptyState`, `AppShell`) and 4-route hash navigation (`HomePage`, `RunTaskPage`, `LabPage`, `MethodologyPage`).
+- Added storage/engine/scenario stubs (`src/state/storage.js`, `src/engine/index.js`, `src/data/scenarios.js`) and smoke tests (`src/test/App.test.jsx`).
+- Added `docs/audits/03_MILESTONE_2_FOUNDATION_AUDIT.md`.
+- Added repeatable project-local scripts `start-dev.cmd` and `start-verify.cmd` (auto-configures `D:\ContextClue\.tools\node`, `.npm-cache`, and `.tmp`).
+- Added 6 verified headless Chrome screenshots in `docs/screenshots/`.
+- Upgraded dev dependencies `vitest` (`^3.2.0` → `^5.1.2`) and `jsdom` (`^26.1.0` → `^31.3.0`) with zero `--force`; resolved all 5 dev-only vulnerabilities (`npm audit` and `npm audit --omit=dev` both report `0 vulnerabilities`).
+- Fixed Vite watcher `EBUSY` crash (`server.watch.ignored` for `.tools`, `.npm-cache`, `.tmp`, `docs`) and narrow-viewport header/card wrapping in `src/styles/components.css`, `src/styles/global.css`, and `src/pages/RunTaskPage.jsx`.
 
 ### Removed
 
