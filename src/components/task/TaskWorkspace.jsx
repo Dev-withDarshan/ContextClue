@@ -170,12 +170,50 @@ export function TaskWorkspace({
   envOverride = null,
   onEvent = null,
   memoryDrafts = null,
-  onMemoryDraftChange = null
+  onMemoryDraftChange = null,
+  disableDraftStorage = false,
+  initialTrialDraft = null,
+  onDraftSnapshot = null,
+  onCommittedField = null,
+  focusRequest = null,
+  onTrialCompleted = null,
+  hideDiscard = false
 }) {
   const env = envOverride || scenario.initialEnv;
   const initialRef = useRef(null);
   if (initialRef.current === null) {
-    initialRef.current = buildInitialBundle(scenario, memoryDrafts);
+    if (initialTrialDraft) {
+      const emptyValues = createEmptyFormValues(scenario);
+      initialRef.current = {
+        draft: {
+          stepIndex: initialTrialDraft.stepIndex ?? 0,
+          values: { ...emptyValues, ...(initialTrialDraft.values || {}) },
+          status: initialTrialDraft.status || 'in_progress',
+          submissionId: initialTrialDraft.submissionId || null,
+          submittedAt: initialTrialDraft.submittedAt || null,
+          refreshCount: initialTrialDraft.refreshCount || 0
+        },
+        visitedMaxStep: initialTrialDraft.visitedMaxStep ?? initialTrialDraft.stepIndex ?? 0,
+        storageWarning: '',
+        restoredFromDraft: false
+      };
+    } else if (disableDraftStorage) {
+      initialRef.current = {
+        draft: {
+          stepIndex: 0,
+          values: createEmptyFormValues(scenario),
+          status: 'in_progress',
+          submissionId: null,
+          submittedAt: null,
+          refreshCount: 0
+        },
+        visitedMaxStep: 0,
+        storageWarning: '',
+        restoredFromDraft: false
+      };
+    } else {
+      initialRef.current = buildInitialBundle(scenario, memoryDrafts);
+    }
   }
 
   // IA-007: Persisted draft state is strictly separated from transient UI feedback
@@ -205,8 +243,16 @@ export function TaskWorkspace({
 
   // Sync draft into optional parent memory map + localStorage (no feedback state in deps -> zero retry loops!)
   useEffect(() => {
+    if (typeof onDraftSnapshot === 'function') {
+      onDraftSnapshot({ ...draft, visitedMaxStep });
+    }
+
     if (!hydratedRef.current) {
       hydratedRef.current = true;
+      return;
+    }
+
+    if (disableDraftStorage) {
       return;
     }
 
@@ -258,7 +304,26 @@ export function TaskWorkspace({
         onMemoryDraftChange(scenario.id, { ...draft, dirty: true, storageWarning: msg });
       }
     }
-  }, [scenario.id, draft, onMemoryDraftChange]);
+  }, [scenario.id, draft, visitedMaxStep, disableDraftStorage, onMemoryDraftChange, onDraftSnapshot]);
+
+  // Honor external focus/navigation requests (e.g., Mode B Context Recovery Panel jump)
+  const lastHandledFocusIdRef = useRef(null);
+  useEffect(() => {
+    if (!focusRequest || !focusRequest.requestId) return;
+    if (lastHandledFocusIdRef.current === focusRequest.requestId) return;
+    lastHandledFocusIdRef.current = focusRequest.requestId;
+
+    const targetStep =
+      typeof focusRequest.stepIndex === 'number' ? focusRequest.stepIndex : draft.stepIndex;
+    setDraft((prev) => ({ ...prev, stepIndex: targetStep }));
+    setVisitedMaxStep((prev) => Math.max(prev, targetStep));
+
+    if (focusRequest.fieldId) {
+      requestAnimationFrame(() => {
+        document.getElementById(`field-${focusRequest.fieldId}`)?.focus();
+      });
+    }
+  }, [focusRequest, draft.stepIndex]);
 
   const currentStep = scenario.steps[draft.stepIndex];
   const isLastStep = draft.stepIndex === scenario.steps.length - 1;
@@ -330,6 +395,15 @@ export function TaskWorkspace({
       didChange,
       isUserInitiated: true
     });
+
+    if (didChange && isValid && typeof onCommittedField === 'function') {
+      onCommittedField({
+        stepIndex: draft.stepIndex,
+        fieldId,
+        value: val,
+        values: draft.values
+      });
+    }
   };
 
   const goToStep = (targetIndex) => {
@@ -397,6 +471,14 @@ export function TaskWorkspace({
       didChange: true,
       isUserInitiated: true
     });
+    if (typeof onTrialCompleted === 'function') {
+      onTrialCompleted({
+        submissionId,
+        submittedAt,
+        values: draft.values,
+        env
+      });
+    }
     setIsSubmitting(false);
     focusStepHeading();
   };
@@ -594,12 +676,14 @@ export function TaskWorkspace({
               )}
             </div>
 
-            <Button
-              variant="ghost"
-              onClick={() => setConfirmDiscardOpen(true)}
-            >
-              Discard Draft
-            </Button>
+            {!hideDiscard ? (
+              <Button
+                variant="ghost"
+                onClick={() => setConfirmDiscardOpen(true)}
+              >
+                Discard Draft
+              </Button>
+            ) : null}
           </div>
         </form>
       </div>

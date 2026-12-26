@@ -62,6 +62,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Added matched `USD 200` initial quote, `field_commit` checkpoint spec, and `EVENT_CATEGORIES` / `isTaskProgressEvent` contracts for Milestone 4 readiness, plus 8 regression tests (`22/22` total passing).
 - Finalized M3 audit fixes `IA-013`–`IA-015`: preserved active draft on failed deletion, reconciled dirty in-memory drafts over stale persisted records, and required `isValid && didChange && isUserInitiated` for valid task-progress events (`23/23` tests passing).
 
+### Added (Milestone 4 — `feat/milestone-4-context-recovery`)
+
+- Implemented deterministic pure engines: `src/engine/capsuleEngine.js` (deep frozen snapshot), `src/engine/changeEngine.js` (idempotent `220 → 180` mutation & diff detection), and `src/engine/trialEngine.js` (explicit trial state machine & monotonic duration math).
+- Implemented `InterruptionOverlay` (hides/`inert`s background form, timed pause, synthetic check, idempotent return), 3-zone Mode B `ContextRecoveryPanel` (max 2 actions, focuses impacted field without auto-editing), and shared `TrialRunner` reusing `TaskWorkspace`.
+- Added unit & integration tests `src/test/m4Engines.test.js` and `src/test/TrialRunner.test.jsx` (`29/29` total passing).
+- Added `docs/audits/05_MILESTONE_4_CONTEXT_RECOVERY_AUDIT.md` and Milestone 4 screenshots in `docs/screenshots/`.
+
 ### Removed
 
 - None.

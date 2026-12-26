@@ -2,9 +2,9 @@
 
 ## Current Status
 
-- **Active Phase:** Milestone 3 — Dual Task Scenarios, Shared Form Engine & Mode A Baseline (Implemented on `feat/milestone-3-task-workspace`; Awaiting Independent Review)
-- **Application Code:** React 19 + Vite 6 + shared 4-step `TaskWorkspace` for `S1` & `S2`, pure validation engine, schema-validated draft persistence, Vitest 5 (**22/22 passing**), `0` npm vulnerabilities
-- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (`main` stable at `7c0697c`; M3 on branch `feat/milestone-3-task-workspace`)
+- **Active Phase:** Milestone 4 — Interruption Simulator & Context Recovery Engine (Implemented on `feat/milestone-4-context-recovery`; Awaiting Independent Review)
+- **Application Code:** React 19 + Vite 6 + shared `TaskWorkspace` + `TrialRunner` (Mode A/B), `capsuleEngine`, `changeEngine`, `trialEngine`, `InterruptionOverlay`, `ContextRecoveryPanel`, Vitest 5 (**29/29 passing**), `0` npm vulnerabilities
+- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (`main` stable at `3c46c25`; M4 on branch `feat/milestone-4-context-recovery`)
 
 ## Phase Tracker
 
@@ -89,4 +89,14 @@
 - **Known limitations:** True `375px` interactive DevTools and live console inspection remain `NOT VERIFIED` (`M2-002`). Empirical scenario equivalence requires pilot evaluation.
 - **Audit findings:** Recorded in `docs/audits/04_MILESTONE_3_TASK_WORKSPACE_AUDIT.md` (`IA-001`–`IA-012` resolved).
 - **Git commit hash:** Recorded on `feat/milestone-3-task-workspace` (do not merge into `main` until reviewed).
-- **GitHub synchronization status:** Pushed to `origin/feat/milestone-3-task-workspace`.
+- **GitHub synchronization status:** Pushed to `origin/feat/milestone-3-task-workspace`, merged into `main` (`3c46c25`).
+
+### Milestone 4 — Interruption Simulator & Context Recovery Engine (2026-12-26) — **IN REVIEW (`feat/milestone-4-context-recovery`)**
+
+- **Implementation summary:** Built pure deterministic engines (`capsuleEngine.js`, `changeEngine.js`, `trialEngine.js`), `InterruptionOverlay`, 3-zone Mode B `ContextRecoveryPanel`, and shared `TrialRunner` reusing `TaskWorkspace` without duplicating forms. Locked mode/scenario during active trials, kept practice drafts separate, triggered interruption exactly once on committed `unitCost`, mutated `unitCap: 220 → 180` identically in both modes, tracked monotonic timings separately from `recoveryNavTimeMs`, and flagged reloaded in-progress trials `timingInvalidated: true`. Zero new dependencies.
+- **Files changed:** See `docs/audits/05_MILESTONE_4_CONTEXT_RECOVERY_AUDIT.md`.
+- **Test results:** ESLint `PASS` (0 errors/warnings), Vitest `v5.1.2` `PASS` (`7` suites, **`29 passed / 29`** in `1.48s`), Vite build `PASS` (`469ms`), full `npm audit` `PASS` (`0` vulnerabilities).
+- **Known limitations:** Interactive screenshots of mid/post-interruption states and `375px` DevTools remain `NOT VERIFIED`; SUS/TLX, Recharts charts, and CSV export deferred to M5.
+- **Audit findings:** Recorded in `docs/audits/05_MILESTONE_4_CONTEXT_RECOVERY_AUDIT.md`.
+- **Git commit hash:** Recorded on `feat/milestone-4-context-recovery` (do not merge into `main` until reviewed).
+- **GitHub synchronization status:** Pushed to `origin/feat/milestone-4-context-recovery`.

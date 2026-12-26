@@ -16,8 +16,8 @@ const MILESTONE_MODULES = [
   },
   {
     name: 'Interruption Simulator, Context Capsule & Recovery UI',
-    statusLabel: 'Planned (M4)',
-    tone: 'planned',
+    statusLabel: 'Implemented (M4)',
+    tone: 'ready',
     detail: 'Controlled interruption overlay, deterministic snapshot diffing, and 3-zone Mode B recovery panel.'
   },
   {
