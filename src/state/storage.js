@@ -140,12 +140,24 @@ export function writeStoredJson(key, value) {
   }
 }
 
+/**
+ * FINAL-02: Attempt removeItem directly without gating behind a write probe
+ * (storage may still permit deletion even when quota is full or setItem throws).
+ */
 export function removeStoredKey(key) {
-  if (!isLocalStorageAvailable()) {
-    return { ok: false, reason: 'unavailable' };
-  }
   try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return { ok: false, reason: 'unavailable' };
+    }
     window.localStorage.removeItem(key);
+    try {
+      const stillPresent = window.localStorage.getItem(key);
+      if (stillPresent !== null) {
+        return { ok: false, reason: 'remove_failed' };
+      }
+    } catch {
+      // If getItem throws after removeItem succeeded, removal itself completed
+    }
     return { ok: true, reason: 'removed' };
   } catch {
     return { ok: false, reason: 'remove_failed' };

@@ -121,7 +121,20 @@ export function TrialRunner({
   const [setupScenarioId, setSetupScenarioId] = useState('S1');
   const [setupError, setSetupError] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
-  const [cleanupWarning, setCleanupWarning] = useState('');
+  const [cleanupWarning, setCleanupWarning] = useState(() => {
+    const r = initialReadRef.current;
+    if (r.ok && r.value) {
+      const historyRes = loadEvaluationSessions();
+      const history = Array.isArray(historyRes.value) ? historyRes.value : [];
+      if (history.some((s) => s.sessionId === r.value.trialId)) {
+        const cleaned = removeStoredKey(STORAGE_KEYS.ACTIVE_SESSION);
+        if (!cleaned.ok) {
+          return 'A previously finalized active session could not be removed from browser storage. Clear site storage manually before starting another session.';
+        }
+      }
+    }
+    return '';
+  });
   const [saveFailure, setSaveFailure] = useState(null);
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
   const [demoConflict, setDemoConflict] = useState(false);
@@ -130,6 +143,12 @@ export function TrialRunner({
     const r = initialReadRef.current;
     if (!r.ok || !r.value) return null;
     const saved = r.value;
+    // FINAL-04: Never reopen an already-finalized active session or duplicate its questionnaire
+    const historyRes = loadEvaluationSessions();
+    const history = Array.isArray(historyRes.value) ? historyRes.value : [];
+    if (history.some((s) => s.sessionId === saved.trialId)) {
+      return null;
+    }
     const inFlight =
       saved.state === TRIAL_STATES.ACTIVE ||
       saved.state === TRIAL_STATES.INTERRUPTED ||
@@ -658,18 +677,21 @@ export function TrialRunner({
     );
   };
 
-  // RC-002: Genuine withdrawal with honest storage-removal feedback
+  // RC-002 + FINAL-01 + FINAL-02: Genuine withdrawal with visible error feedback on ALL failed removal results
   const handleWithdrawWithoutSaving = () => {
-    setConfirmEndOpen(false);
     setSaveFailure(null);
     const removed = removeStoredKey(STORAGE_KEYS.ACTIVE_SESSION);
-    if (!removed.ok && removed.reason === 'remove_failed') {
+    if (!removed.ok) {
       setSavedNotice('');
       setCleanupWarning(
-        'Withdrawal requested, but browser storage could not remove the saved active-session key. Please clear site storage manually to ensure full removal.'
+        removed.reason === 'unavailable'
+          ? 'Withdrawal could not be confirmed because browser storage is unavailable. Clear site storage manually or retry.'
+          : 'Withdrawal could not be confirmed because browser storage could not remove the saved active-session key. Clear site storage manually or retry.'
       );
+      setConfirmEndOpen(true);
       return;
     }
+    setConfirmEndOpen(false);
     setShowRecoveryPanel(false);
     setFocusRequest(null);
     setTrial(null);
@@ -966,6 +988,12 @@ export function TrialRunner({
           abandoned (excluded from primary comparisons), or withdraw completely without saving any
           record.
         </p>
+        {cleanupWarning ? (
+          <div className="notice notice-warning" role="alert">
+            <div className="notice-title">Storage removal warning</div>
+            <div>{cleanupWarning}</div>
+          </div>
+        ) : null}
         <div className="actions-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
           <Button variant="secondary" onClick={() => setConfirmEndOpen(false)}>
             Return to Session
@@ -974,7 +1002,7 @@ export function TrialRunner({
             Record as Abandoned
           </Button>
           <Button variant="danger" onClick={handleWithdrawWithoutSaving}>
-            Withdraw Without Saving
+            {cleanupWarning ? 'Retry Withdrawal' : 'Withdraw Without Saving'}
           </Button>
         </div>
       </div>
@@ -1042,6 +1070,13 @@ export function TrialRunner({
           </Button>
         </div>
       </div>
+
+      {cleanupWarning ? (
+        <div className="notice notice-warning" role="alert">
+          <div className="notice-title">Storage cleanup warning</div>
+          <div>{cleanupWarning}</div>
+        </div>
+      ) : null}
 
       {trial.reloadedNotice ? (
         <NoticeBanner title="Session reloaded" tone="warning">

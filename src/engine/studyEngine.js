@@ -278,7 +278,12 @@ export function validateSessionRecord(record) {
     }
   }
 
-  // RC-006: Questionnaire completed status requires COMPLETE valid SUS & Raw TLX + recomputed scores
+  // FINAL-03 & RC-006: Completed sessions MUST have a completed, valid, recomputed questionnaire
+  if (record.status === SESSION_STATUSES.COMPLETED) {
+    if (!record.questionnaire || record.questionnaire.status !== 'completed') {
+      return { valid: false, reason: 'missing_completed_questionnaire' };
+    }
+  }
   if (record.questionnaire?.status === 'completed') {
     const susCheck = computeSusScore(record.questionnaire.sus?.responses);
     if (!susCheck.valid || susCheck.totalScore !== record.questionnaire.sus?.totalScore) {
