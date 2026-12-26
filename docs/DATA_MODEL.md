@@ -130,13 +130,15 @@ erDiagram
 }
 ```
 
-### D. `SessionRecord` (Saved in `contextclue_v1_sessions`)
+### D. `SessionRecord` (Illustrative Schema Example Only — NOT Collected Research Data)
+
+> **Illustrative Example Notice:** The JSON below is a **schema example** only, not a real participant record or study result.
 
 ```js
 {
   schemaVersion: 1,
-  sessionId: "sess_1736504062410_abc",
-  participantId: "P01",             // anonymous label only
+  sessionId: "example_schema_only_001",
+  participantId: "P00",             // anonymous placeholder label only
   consentGiven: true,               // explicit participant consent checkbox
   mode: "B",                        // "A" | "B"
   scenarioId: "S1",                 // "S1" | "S2"
@@ -150,13 +152,15 @@ erDiagram
   startedAt: "...",
   interruptedAt: "...",
   resumedAt: "...",
-  firstCorrectActionAt: "...",      // first correct task-progress action post-return
+  recoveryNavAt: "...",             // Mode B only: optional recovery panel action (tracked separately)
+  firstCorrectActionAt: "...",      // Equivalent task-progress action in BOTH Mode A and Mode B
   completedAt: "...",
   telemetry: {
     totalElapsedMs: 142300,
     interruptionDurationMs: 18400,
     activeTaskTimeMs: 123900,
-    resumptionLagMs: 3120,          // firstCorrectActionAt - resumedAt
+    recoveryNavTimeMs: 1450,        // Mode B only, tracked separately from resumptionLagMs
+    resumptionLagMs: 3120,          // firstCorrectActionAt - resumedAt (equivalent across modes)
     validationErrors: 0,
     postInterruptionConstraintErrors: 0,
     unnecessaryInteractions: 1,
@@ -176,7 +180,7 @@ erDiagram
     },
     sus: {
       responses: [4, 2, 4, 2, 4, 2, 5, 2, 4, 2], // 1..5 Likert
-      totalScore: 82.5
+      totalScore: 77.5              // (3+3+3+3+3+3+4+3+3+3) = 31; 31 * 2.5 = 77.5
     },
     comment: ""
   }
@@ -186,7 +190,8 @@ erDiagram
 ## 4. Metric Calculation Formulas & Consistency Invariants
 
 - **`activeTaskTimeMs`** = `totalElapsedMs - interruptionDurationMs` (clamped `>= 0`).
-- **`resumptionLagMs`** = `firstCorrectActionAt - resumedAt`, where `firstCorrectActionAt` is the **first correct task-progress action** after returning (editing/focusing the impacted field, clicking the recovery jump button targeting the impacted field, or advancing correctly). Simply dismissing a banner, clicking blank space, or navigating backwards unnecessarily does **not** stop the timer.
+- **`resumptionLagMs`** = `firstCorrectActionAt - resumedAt`, where `firstCorrectActionAt` is the **first equivalent, objectively identifiable correct task-progress action** available in **both Mode A and Mode B** (e.g., entering/updating a valid value on the impacted or required pending task field, or navigating forward accurately to complete a pending required action). A Mode B recovery jump button, automatic focus movement, panel dismissal, or blank click does **not** stop the primary `resumptionLagMs` timer.
+- **`recoveryNavTimeMs`** *(Mode B only, separate metric)* = `recoveryNavAt - resumedAt`, recorded independently when a participant clicks the Context Recovery Panel jump or dismiss button so orientation UI usage can be analyzed without biasing `resumptionLagMs`.
 - **Internal Consistency Invariants (validated before save & export):**
   - `completedAt >= startedAt`
   - `resumedAt >= interruptedAt`

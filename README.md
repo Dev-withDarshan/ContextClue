@@ -53,20 +53,23 @@ ContextClue/
 
 ## Setup & Installation
 
-All tooling stays inside `D:\ContextClue` (portable Node.js in `.tools/node`, npm cache in `.npm-cache`). On Windows PowerShell:
+All tooling stays inside `D:\ContextClue` (portable Node.js in `.tools/node`, npm cache in `.npm-cache`). On Windows, run from any directory:
+
+```cmd
+start-dev.cmd        :: Starts local server at http://127.0.0.1:5173/
+start-verify.cmd     :: Runs lint, tests, production build, and prod audit
+```
+
+Or run manually from PowerShell inside the repository root (`npm.cmd` avoids altering global execution policies):
 
 ```powershell
-cd D:\ContextClue
-$env:PATH = "D:\ContextClue\.tools\node;$env:PATH"
-$env:npm_config_cache = "D:\ContextClue\.npm-cache"
-npm.cmd install
-npm.cmd run dev      # http://127.0.0.1:5173/
+$env:PATH = "$PWD\.tools\node;$env:PATH"
+$env:npm_config_cache = "$PWD\.npm-cache"
+npm.cmd ci
 npm.cmd run lint
 npm.cmd test
 npm.cmd run build
 ```
-
-*(Uses `npm.cmd` so global PowerShell execution policies do not need to be changed.)*
 
 ## Version Control & GitHub
 

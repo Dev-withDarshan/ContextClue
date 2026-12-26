@@ -141,7 +141,8 @@ sequenceDiagram
         W->>U: Return directly to form (no capsule or diff banner)
         U->>W: First meaningful field/step interaction
     end
-    W->>T: Compute resumptionLagMs = firstCorrectActionAt - resumedAt
+    W->>T: Compute resumptionLagMs = firstCorrectActionAt - resumedAt (equivalent task action in both modes)
+    Note over R,T: Mode B recovery jump/dismiss tracked separately as recoveryNavTimeMs
     U->>W: Fix/complete remaining steps & submit
     W->>T: Validate timing invariants, deduplicate events & log completion
 ```

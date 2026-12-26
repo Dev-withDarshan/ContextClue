@@ -49,6 +49,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Upgraded dev dependencies `vitest` (`^3.2.0` → `^5.1.2`) and `jsdom` (`^26.1.0` → `^31.3.0`) with zero `--force`; resolved all 5 dev-only vulnerabilities (`npm audit` and `npm audit --omit=dev` both report `0 vulnerabilities`).
 - Fixed Vite watcher `EBUSY` crash (`server.watch.ignored` for `.tools`, `.npm-cache`, `.tmp`, `docs`) and narrow-viewport header/card wrapping in `src/styles/components.css`, `src/styles/global.css`, and `src/pages/RunTaskPage.jsx`.
 
+### Added (Milestone 3 — `feat/milestone-3-task-workspace`)
+
+- Implemented dual structurally matched 4-step synthetic scenarios `S1` (Conference Travel Request) and `S2` (Equipment Procurement Request) in `src/data/scenarios.js`.
+- Implemented shared form engine (`TaskWorkspace`, `StepProgress`, `FormField`, `ConstraintsPanel`, `ReviewStep`, `ConfirmDialog`), pure validation engine (`src/engine/validation.js`), and interaction event interface (`src/engine/events.js`).
+- Upgraded `src/state/storage.js` with full schema/shape validation, version checks, corrupt/unavailable/quota error handling, and per-scenario draft isolation (`IA-004`).
+- Fixed skip-to-content link hash routing interference (`IA-001`) with regression test.
+- Added `storage.test.js`, `validation.test.js`, and `TaskWorkspace.test.jsx` (`14/14` tests passing).
+- Reconciled `resumptionLagMs` / `recoveryNavTimeMs` (`IA-002`), corrected illustrative SUS score `82.5 → 77.5` (`IA-003`), hardened `start-dev.cmd`/`start-verify.cmd` with `pushd`/`popd` (`IA-005`), and updated governance docs (`IA-006`).
+- Added `docs/audits/04_MILESTONE_3_TASK_WORKSPACE_AUDIT.md` and 4 Milestone 3 screenshots in `docs/screenshots/`.
+- Resolved independent audit regressions `IA-007`–`IA-012`: write-failure retry loop (`TaskWorkspace.jsx`), strict submitted-draft validation (`storage.js`), active scenario restore + reload counting + in-memory fallback (`RunTaskPage.jsx`), modal focus trap + focus restoration (`ConfirmDialog.jsx`), real calendar date validation (`validation.js`), and failed deletion handling (`TaskWorkspace.jsx`).
+- Added matched `USD 200` initial quote, `field_commit` checkpoint spec, and `EVENT_CATEGORIES` / `isTaskProgressEvent` contracts for Milestone 4 readiness, plus 8 regression tests (`22/22` total passing).
+- Finalized M3 audit fixes `IA-013`–`IA-015`: preserved active draft on failed deletion, reconciled dirty in-memory drafts over stale persisted records, and required `isValid && didChange && isUserInitiated` for valid task-progress events (`23/23` tests passing).
+
 ### Removed
 
 - None.

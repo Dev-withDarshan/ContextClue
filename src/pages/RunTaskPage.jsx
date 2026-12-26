@@ -1,79 +1,62 @@
-import { NoticeBanner } from '../components/common/NoticeBanner.jsx';
-import { StatusTag } from '../components/common/StatusTag.jsx';
-import { SCENARIO_SUMMARIES } from '../data/scenarios.js';
+import { useCallback, useRef, useState } from 'react';
+import { SCENARIO_LIST, SCENARIOS } from '../data/scenarios.js';
+import { TaskWorkspace } from '../components/task/TaskWorkspace.jsx';
+import { loadActiveScenarioId, saveActiveScenarioId } from '../state/storage.js';
 
 export function RunTaskPage() {
+  const [selectedId, setSelectedId] = useState(loadActiveScenarioId);
+  // Preserves in-memory drafts across scenario switches when localStorage is unavailable (IA-009)
+  const memoryDraftsRef = useRef({});
+  const scenario = SCENARIOS[selectedId] || SCENARIOS.S1;
+
+  const handleSelectScenario = (nextId) => {
+    setSelectedId(nextId);
+    saveActiveScenarioId(nextId);
+  };
+
+  const handleMemoryDraftChange = useCallback((scenarioId, nextDraft) => {
+    if (nextDraft === null) {
+      delete memoryDraftsRef.current[scenarioId];
+    } else {
+      memoryDraftsRef.current[scenarioId] = nextDraft;
+    }
+  }, []);
+
   return (
-    <div className="stack-xl">
-      <section className="page-header stack-sm">
-        <p className="page-eyebrow">Study &amp; Demo Workspace Shell</p>
-        <h1>Task Workspace</h1>
-        <p className="page-lead">
-          Structural shell for the dual equivalent 4-step tasks (<code>S1</code> and <code>S2</code>),
-          controlled interruption overlay, and Mode B Context Recovery Panel.
-        </p>
-      </section>
+    <div className="stack-lg">
+      <section className="page-header stack-md">
+        <div className="panel-header-row">
+          <div className="stack-sm">
+            <p className="page-eyebrow">Task Workspace</p>
+            <h1>{scenario.title}</h1>
+            <p className="page-lead">{scenario.contextSummary}</p>
+          </div>
 
-      <NoticeBanner title="Interactive task engine not yet implemented" tone="warning">
-        Full form fields, validation, and draft persistence are scheduled for <strong>Milestone 3</strong>.
-        The Interruption Simulator, Context Capsule capture, and Change-Awareness Engine are scheduled
-        for <strong>Milestone 4</strong>.
-      </NoticeBanner>
-
-      <section className="stack-md" aria-labelledby="scenario-shells-heading">
-        <h2 id="scenario-shells-heading">Planned Equivalent Task Scenarios</h2>
-        <div className="grid-two">
-          {SCENARIO_SUMMARIES.map((scenario) => (
-            <article key={scenario.id} className="panel stack-md">
-              <div className="panel-header-row">
-                <div>
-                  <span className="step-num">Scenario {scenario.id}</span>
-                  <h3>{scenario.title}</h3>
-                </div>
-                <StatusTag label="Planned (M3)" tone="planned" />
-              </div>
-
-              <ol className="step-track" aria-label={`${scenario.title} steps`}>
-                {scenario.steps.map((label, idx) => (
-                  <li
-                    key={label}
-                    className={`step-item ${idx === 0 ? 'step-item-active' : ''}`.trim()}
-                  >
-                    <span className="step-num">Step {idx + 1}</span>
-                    {label}
-                  </li>
-                ))}
-              </ol>
-            </article>
-          ))}
+          <div className="scenario-switch" role="group" aria-label="Choose task scenario">
+            {SCENARIO_LIST.map((item) => {
+              const active = item.id === selectedId;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`segment-btn ${active ? 'segment-btn-active' : ''}`.trim()}
+                  aria-pressed={active}
+                  onClick={() => handleSelectScenario(item.id)}
+                >
+                  {item.id}: {item.shortTitle}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      <section className="grid-two" aria-label="Planned interruption and recovery shells">
-        <article className="panel-subtle stack-sm">
-          <div className="panel-header-row">
-            <h3>Interruption Simulator</h3>
-            <StatusTag label="Planned (M4)" tone="planned" />
-          </div>
-          <p className="muted">
-            Will mask the task workspace during a controlled timed pause or brief lookup prompt at
-            a standardized Step 3 checkpoint while recording exact <code>interruptedAt</code> and{' '}
-            <code>resumedAt</code> timestamps.
-          </p>
-        </article>
-
-        <article className="panel-subtle stack-sm">
-          <div className="panel-header-row">
-            <h3>Context Recovery Panel (Mode B)</h3>
-            <StatusTag label="Planned (M4)" tone="planned" />
-          </div>
-          <p className="muted">
-            Will present three scannable zones on return: <em>Where You Stopped</em>,{' '}
-            <em>What Changed While You Were Away</em>, and a single primary{' '}
-            <em>Recommended Next Action</em> button. Mode A will remain an unsabotaged baseline.
-          </p>
-        </article>
-      </section>
+      <TaskWorkspace
+        key={scenario.id}
+        scenario={scenario}
+        memoryDrafts={memoryDraftsRef.current}
+        onMemoryDraftChange={handleMemoryDraftChange}
+      />
     </div>
   );
 }

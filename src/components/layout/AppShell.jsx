@@ -11,9 +11,19 @@ export function AppShell({ currentPath, onNavigate, children }) {
     onNavigate(path);
   };
 
+  // IA-001 fix: focus main content cleanly without mutating window.location.hash
+  const handleSkipLink = (event) => {
+    event.preventDefault();
+    const mainEl = document.getElementById('main-content');
+    if (mainEl) {
+      mainEl.focus({ preventScroll: false });
+      mainEl.scrollIntoView?.({ block: 'start' });
+    }
+  };
+
   return (
     <div className="app-shell">
-      <a href="#main-content" className="skip-link">
+      <a href="#main-content" className="skip-link" onClick={handleSkipLink}>
         Skip to main content
       </a>
 
@@ -26,7 +36,7 @@ export function AppShell({ currentPath, onNavigate, children }) {
           >
             <span className="brand-mark" aria-hidden="true">C</span>
             <span>ContextClue</span>
-            <span className="brand-sub">HCI Research Prototype</span>
+            <span className="brand-sub">Multi-Step Task Workspace</span>
           </a>
 
           <nav aria-label="Primary navigation">
@@ -58,7 +68,7 @@ export function AppShell({ currentPath, onNavigate, children }) {
       <footer className="site-footer">
         <div className="container footer-inner">
           <span>ContextClue · BITE311L Human-Computer Interaction</span>
-          <span>Foundation shell (Milestone 2) · Local-only storage · No fabricated data</span>
+          <span>Local-only browser storage · Synthetic task data only</span>
         </div>
       </footer>
     </div>

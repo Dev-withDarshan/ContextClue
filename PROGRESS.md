@@ -2,9 +2,9 @@
 
 ## Current Status
 
-- **Active Phase:** Milestone 2 — **Completed & Merged to `main`** (Ready to begin Milestone 3)
-- **Application Code:** React 19 + Vite 6 foundation shell, WCAG AA design system, hash routing, storage helper, Vitest 5 / jsdom 31 smoke tests (`0` npm vulnerabilities)
-- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (default branch `main`)
+- **Active Phase:** Milestone 3 — Dual Task Scenarios, Shared Form Engine & Mode A Baseline (Implemented on `feat/milestone-3-task-workspace`; Awaiting Independent Review)
+- **Application Code:** React 19 + Vite 6 + shared 4-step `TaskWorkspace` for `S1` & `S2`, pure validation engine, schema-validated draft persistence, Vitest 5 (**22/22 passing**), `0` npm vulnerabilities
+- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (`main` stable at `7c0697c`; M3 on branch `feat/milestone-3-task-workspace`)
 
 ## Phase Tracker
 
@@ -12,8 +12,9 @@
 |---|---|---|---|
 | M0 | Workspace Audit & Repository Preparation | **Completed** | Commit `3215801`, baseline tag `v0.0.1` preserved |
 | M1 | Requirements, HCI Design & Architecture | **Completed** | Commit `78a6898`, `BITE311L` v1.0 syllabus mapping + Audit 02 (`INIT-001` resolved) |
-| M2 | Project Scaffolding & Design System | **Completed** | Approved & merged into `main`; `0` npm vulnerabilities; manual `375px`/live-DevTools spot-check noted (`M2-002`) |
-| M3 | Dual Task Scenarios & Mode A Baseline | Ready to Start | Next milestone |
+| M2 | Project Scaffolding & Design System | **Completed** | Merged to `main` (`7c0697c`); `0` npm vulnerabilities |
+| M3 | Dual Task Scenarios & Mode A Baseline | **Completed** | Merged to `main`; `IA-001`–`IA-015` resolved; 23/23 tests passing |
+| M4 | Interruption Simulator & Mode B Core | **In Progress** | Next branch: `feat/milestone-4-context-recovery` |
 | M3 | Dual Task Scenarios & Mode A Baseline | Pending | Blocked on M2 |
 | M4 | Interruption Simulator & Mode B Core | Pending | Blocked on M3 |
 | M5 | HCI Evaluation Lab & Data Export | Pending | Blocked on M4 |
@@ -77,5 +78,15 @@
 - **Test results:** `npm ci` `PASS` (215 packages in 7s), ESLint `PASS` (0 errors/warnings), Vitest `v5.1.2` `PASS` (`3 passed / 3` in 119ms), Vite build `PASS` (`717ms`), full `npm audit` `PASS` (`0` vulnerabilities), `npm audit --omit=dev` `PASS` (`0` vulnerabilities). 6 genuine Chrome screenshots (`1440×900` & `500×812`) captured & visually inspected; interactive DevTools checks (`375px`/`390px`, live Tab/skip link, back/forward, console) remain `NOT VERIFIED` with manual checklist (`M2-002`).
 - **Known limitations:** Interactive Chrome DevTools checks pending manual run via `start-dev.cmd`; informational notices only (`eslint@9.39.5` deprecation, `esbuild@0.25.12` postinstall script).
 - **Audit findings:** Recorded in `docs/audits/03_MILESTONE_2_FOUNDATION_AUDIT.md` (`M2-001`–`M2-004`).
-- **Git commit hash:** Merged from `feat/milestone-2-foundation` (`31ce1bf`) into `main`.
+- **Git commit hash:** Merged from `feat/milestone-2-foundation` (`31ce1bf`) into `main` (`7c0697c`).
 - **GitHub synchronization status:** **PASS (Verified)** — merged and pushed to `origin/main` (baseline tag `v0.0.1` preserved untouched at `b8e5f5a`).
+
+### Milestone 3 — Dual Task Scenarios, Shared Form Engine & Mode A Baseline (2026-12-26) — **IN REVIEW (`feat/milestone-3-task-workspace`)**
+
+- **Implementation summary:** Resolved independent audit findings `IA-001`–`IA-006`; implemented full `S1` (Conference Travel Request) and `S2` (Equipment Procurement Request) 4-step workflows with structural parity (11 fields each), shared `TaskWorkspace` form engine, pure validation engine (`validation.js`), hardened schema-validated `localStorage` draft persistence (`storage.js`), accessible `ConstraintsPanel`, editable `ReviewStep`, `ConfirmDialog`, interaction event factory (`events.js`), and clean participant-facing UI without hypothesis priming. No M4–M5 interruption/capsule/recovery/analytics features implemented.
+- **Files changed:** See `docs/audits/04_MILESTONE_3_TASK_WORKSPACE_AUDIT.md`.
+- **Test results:** ESLint `PASS` (0 errors/warnings), Vitest `v5.1.2` `PASS` (`5` files, `22 passed / 22` in `895ms`), Vite build `PASS` (`432ms`), full `npm audit` `PASS` (`0` vulnerabilities), 4 genuine Chrome screenshots (`1440×900`, `768×1024`, `500×900`) inspected.
+- **Known limitations:** True `375px` interactive DevTools and live console inspection remain `NOT VERIFIED` (`M2-002`). Empirical scenario equivalence requires pilot evaluation.
+- **Audit findings:** Recorded in `docs/audits/04_MILESTONE_3_TASK_WORKSPACE_AUDIT.md` (`IA-001`–`IA-012` resolved).
+- **Git commit hash:** Recorded on `feat/milestone-3-task-workspace` (do not merge into `main` until reviewed).
+- **GitHub synchronization status:** Pushed to `origin/feat/milestone-3-task-workspace`.
