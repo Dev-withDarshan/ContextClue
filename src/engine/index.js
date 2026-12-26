@@ -20,7 +20,8 @@ export {
   canTransitionTrial,
   transitionTrialState,
   safeDurationMs,
-  computeTrialTimings
+  computeTrialTimings,
+  computePostInterruptionMetrics
 } from './trialEngine.js';
 export {
   SUS_ITEMS,

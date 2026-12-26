@@ -86,3 +86,73 @@ export function computeTrialTimings(timings) {
     timingInvalidated: false
   };
 }
+
+/**
+ * M5-002: Derives postInterruptionConstraintErrors and unnecessaryInteractions
+ * objectively and identically for Mode A and Mode B from deduplicated trial events.
+ * Returns null (never silently 0) when events are missing, unrecorded, or invalidated.
+ */
+export function computePostInterruptionMetrics(
+  events,
+  { affectedStepIndex = 2, timingInvalidated = false } = {}
+) {
+  if (timingInvalidated || !Array.isArray(events) || events.length === 0) {
+    return {
+      postInterruptionConstraintErrors: null,
+      unnecessaryInteractions: null
+    };
+  }
+
+  // Deduplicate by eventId and skip malformed entries
+  const seen = new Set();
+  const uniqueEvents = [];
+  for (const evt of events) {
+    if (!evt || typeof evt.eventId !== 'string' || typeof evt.type !== 'string') {
+      continue;
+    }
+    if (seen.has(evt.eventId)) {
+      continue;
+    }
+    seen.add(evt.eventId);
+    uniqueEvents.push(evt);
+  }
+
+  const returnIdx = uniqueEvents.findIndex((e) => e.type === 'interruption_return');
+  if (returnIdx === -1) {
+    return {
+      postInterruptionConstraintErrors: null,
+      unnecessaryInteractions: null
+    };
+  }
+
+  let postInterruptionConstraintErrors = 0;
+  let unnecessaryInteractions = 0;
+
+  for (let i = returnIdx + 1; i < uniqueEvents.length; i += 1) {
+    const evt = uniqueEvents[i];
+
+    // Objective constraint error: validation_error explicitly flagged with constraintError
+    // (or targeting the affected constraint field after interruption return).
+    if (evt.type === 'validation_error') {
+      if (evt.meta?.constraintError === true || evt.fieldId === 'unitCost') {
+        postInterruptionConstraintErrors += 1;
+      }
+    }
+
+    // Objective unnecessary navigation: moving backward to already-completed steps
+    // unrelated to the affected step (e.g., Step 1 or Step 2 when Step 3 changed).
+    // Moving to affectedStepIndex or forward to Review is legitimate corrective navigation.
+    if (
+      evt.type === 'step_nav' &&
+      typeof evt.stepIndex === 'number' &&
+      evt.stepIndex < affectedStepIndex
+    ) {
+      unnecessaryInteractions += 1;
+    }
+  }
+
+  return {
+    postInterruptionConstraintErrors,
+    unnecessaryInteractions
+  };
+}

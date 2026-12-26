@@ -284,6 +284,12 @@ export function LabPage({ onNavigate }) {
                     <td className="mono">{fmtNum(summary.metrics.susScore.diffBMinusA.mean)}</td>
                   </tr>
                   <tr>
+                    <td><strong>Post-interruption constraint errors</strong></td>
+                    <td className="mono">{fmtNum(summary.metrics.postInterruptionConstraintErrors.modeA.mean)} ({summary.metrics.postInterruptionConstraintErrors.modeA.n})</td>
+                    <td className="mono">{fmtNum(summary.metrics.postInterruptionConstraintErrors.modeB.mean)} ({summary.metrics.postInterruptionConstraintErrors.modeB.n})</td>
+                    <td className="mono">{fmtNum(summary.metrics.postInterruptionConstraintErrors.diffBMinusA.mean)}</td>
+                  </tr>
+                  <tr>
                     <td><strong>Raw TLX (lower better)</strong></td>
                     <td className="mono">{fmtNum(summary.metrics.rawTlxScore.modeA.mean)} ({summary.metrics.rawTlxScore.modeA.n})</td>
                     <td className="mono">{fmtNum(summary.metrics.rawTlxScore.modeB.mean)} ({summary.metrics.rawTlxScore.modeB.n})</td>

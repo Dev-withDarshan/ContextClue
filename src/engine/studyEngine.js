@@ -113,7 +113,14 @@ export function validateSessionRecord(record) {
     return { valid: false, reason: 'invalid_scenario' };
   }
   const t = record.telemetry || {};
-  for (const key of ['resumptionLagMs', 'activeTaskTimeMs', 'interruptionDurationMs', 'recoveryNavTimeMs']) {
+  for (const key of [
+    'resumptionLagMs',
+    'activeTaskTimeMs',
+    'interruptionDurationMs',
+    'recoveryNavTimeMs',
+    'postInterruptionConstraintErrors',
+    'unnecessaryInteractions'
+  ]) {
     if (t[key] !== null && t[key] !== undefined && (typeof t[key] !== 'number' || !Number.isFinite(t[key]) || t[key] < 0)) {
       return { valid: false, reason: 'invalid_timing' };
     }

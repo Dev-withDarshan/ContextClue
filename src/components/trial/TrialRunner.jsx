@@ -3,6 +3,7 @@ import { SCENARIO_LIST, SCENARIOS } from '../../data/scenarios.js';
 import {
   appendUniqueEvent,
   applyEnvironmentMutation,
+  computePostInterruptionMetrics,
   computeTrialTimings,
   createContextCapsule,
   createInteractionEvent,
@@ -54,11 +55,11 @@ function readSavedActiveTrial() {
   return res.ok && res.value ? res.value : null;
 }
 
-export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC }) {
-  const [setupParticipantId, setSetupParticipantId] = useState('P01');
+export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC, initialDemoMode = null }) {
+  const [setupParticipantId, setSetupParticipantId] = useState(initialDemoMode ? 'DEMO1' : 'P01');
   const [setupSessionType, setSetupSessionType] = useState(SESSION_TYPES.DEMO);
   const [setupConsent, setSetupConsent] = useState(false);
-  const [setupMode, setSetupMode] = useState('A');
+  const [setupMode, setSetupMode] = useState(initialDemoMode === 'B' ? 'B' : 'A');
   const [setupScenarioId, setSetupScenarioId] = useState('S1');
   const [setupError, setSetupError] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
@@ -401,6 +402,11 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC 
     const events = trial.events || [];
     const validationErrors = events.filter((e) => e.type === EVENT_TYPES.VALIDATION_ERROR).length;
     const t = trial.computedTimings || {};
+    const timingInvalidated = Boolean(trial.timingInvalidated || t.timingInvalidated);
+    const derived = computePostInterruptionMetrics(events, {
+      affectedStepIndex: SCENARIOS[trial.scenarioId]?.interruptionCheckpoint?.stepIndex ?? 2,
+      timingInvalidated
+    });
 
     const record = {
       sessionId: trial.trialId,
@@ -411,7 +417,7 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC 
       mode: trial.mode,
       scenarioId: trial.scenarioId,
       status: trial.state === TRIAL_STATES.COMPLETED ? 'completed' : 'abandoned',
-      timingInvalidated: Boolean(trial.timingInvalidated || t.timingInvalidated),
+      timingInvalidated,
       refreshCount: trial.reloadedNotice ? 1 : 0,
       exclusionReason: trial.timingInvalidated ? 'page_reload_during_trial' : '',
       startedAt: trial.startedAt,
@@ -424,8 +430,8 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC 
         activeTaskTimeMs: t.activeTaskTimeMs ?? null,
         interruptionDurationMs: t.interruptionDurationMs ?? null,
         validationErrors,
-        postInterruptionConstraintErrors: 0,
-        unnecessaryInteractions: 0
+        postInterruptionConstraintErrors: derived.postInterruptionConstraintErrors,
+        unnecessaryInteractions: derived.unnecessaryInteractions
       },
       questionnaire,
       events
@@ -681,7 +687,9 @@ export function TrialRunner({ minInterruptionSec = DEFAULT_MIN_INTERRUPTION_SEC 
             monotonicMs: evt.monotonicMs,
             isValid: evt.meta?.isValid,
             didChange: evt.meta?.didChange,
-            isUserInitiated: evt.meta?.isUserInitiated
+            isUserInitiated: evt.meta?.isUserInitiated,
+            constraintError: evt.meta?.constraintError,
+            fromStepIndex: evt.meta?.fromStepIndex
           })}
           focusRequest={focusRequest}
           onTrialCompleted={handleTrialCompleted}

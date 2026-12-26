@@ -407,12 +407,17 @@ export function TaskWorkspace({
   };
 
   const goToStep = (targetIndex) => {
+    const fromStep = draft.stepIndex;
     setDraft((prev) => ({
       ...prev,
       stepIndex: targetIndex
     }));
     setVisitedMaxStep((prev) => Math.max(prev, targetIndex));
-    emitEvent(EVENT_TYPES.STEP_NAV, { stepIndex: targetIndex });
+    emitEvent(EVENT_TYPES.STEP_NAV, {
+      stepIndex: targetIndex,
+      fromStepIndex: fromStep,
+      isUserInitiated: true
+    });
     focusStepHeading();
   };
 
@@ -420,7 +425,17 @@ export function TaskWorkspace({
     const check = validateStep(currentStep, draft.values, env);
     if (!check.valid) {
       setErrors((prev) => ({ ...prev, ...check.errors }));
-      emitEvent(EVENT_TYPES.VALIDATION_ERROR, { stepIndex: draft.stepIndex });
+      const constraintField = currentStep.fields.find(
+        (f) => check.errors[f.id] && (f.constraintKey || f.type === 'date')
+      );
+      emitEvent(EVENT_TYPES.VALIDATION_ERROR, {
+        stepIndex: draft.stepIndex,
+        fieldId: constraintField?.id || null,
+        constraintError: Boolean(constraintField),
+        isValid: false,
+        didChange: false,
+        isUserInitiated: true
+      });
       const firstErrorField = currentStep.fields.find((f) => check.errors[f.id]);
       if (firstErrorField) {
         document.getElementById(`field-${firstErrorField.id}`)?.focus();
@@ -444,7 +459,17 @@ export function TaskWorkspace({
     const fullCheck = validateAllSteps(scenario, draft.values, env);
     if (!fullCheck.valid) {
       setErrors(fullCheck.errors);
-      emitEvent(EVENT_TYPES.VALIDATION_ERROR, { stepIndex: draft.stepIndex });
+      const hasConstraintErr = Boolean(
+        fullCheck.errors.unitCost || fullCheck.errors.totalEstimate || fullCheck.errors.targetDate
+      );
+      emitEvent(EVENT_TYPES.VALIDATION_ERROR, {
+        stepIndex: draft.stepIndex,
+        fieldId: fullCheck.errors.unitCost ? 'unitCost' : null,
+        constraintError: hasConstraintErr,
+        isValid: false,
+        didChange: false,
+        isUserInitiated: true
+      });
       if (fullCheck.firstInvalidStepIndex !== draft.stepIndex) {
         goToStep(fullCheck.firstInvalidStepIndex);
       }

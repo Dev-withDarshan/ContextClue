@@ -84,7 +84,9 @@ export function createInteractionEvent(type, payload = {}) {
   const meta = {
     isValid: Boolean(payload.isValid),
     didChange: Boolean(payload.didChange),
-    isUserInitiated: payload.isUserInitiated !== false
+    isUserInitiated: payload.isUserInitiated !== false,
+    constraintError: Boolean(payload.constraintError),
+    fromStepIndex: typeof payload.fromStepIndex === 'number' ? payload.fromStepIndex : null
   };
   return {
     eventId: `evt_${Date.now()}_${eventSeq}`,
