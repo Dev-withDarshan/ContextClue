@@ -40,6 +40,7 @@ export function LabPage({ onNavigate }) {
   const [filterType, setFilterType] = useState(SESSION_TYPES.FORMAL);
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const [storageError, setStorageError] = useState('');
 
   const allSessions = useMemo(
     () => (Array.isArray(sessionsState.value) ? sessionsState.value : []),
@@ -112,14 +113,24 @@ export function LabPage({ onNavigate }) {
 
   const handleConfirmDeleteSingle = () => {
     if (!pendingDeleteId) return;
-    deleteEvaluationSession(pendingDeleteId);
+    const res = deleteEvaluationSession(pendingDeleteId);
     setPendingDeleteId(null);
+    if (!res.ok) {
+      setStorageError(`Could not delete session record (${res.reason}).`);
+      return;
+    }
+    setStorageError('');
     refreshSessions();
   };
 
   const handleConfirmClearAll = () => {
-    clearAllEvaluationSessions();
+    const res = clearAllEvaluationSessions();
     setConfirmClearAll(false);
+    if (!res.ok) {
+      setStorageError(`Could not clear all evaluation records (${res.reason}).`);
+      return;
+    }
+    setStorageError('');
     refreshSessions();
   };
 
@@ -177,6 +188,12 @@ export function LabPage({ onNavigate }) {
           ))}
         </div>
       </section>
+
+      {storageError ? (
+        <NoticeBanner title="Storage operation failed" tone="warning">
+          {storageError}
+        </NoticeBanner>
+      ) : null}
 
       {!sessionsState.ok && sessionsState.reason !== 'empty' ? (
         <NoticeBanner title="Storage notice" tone="warning">

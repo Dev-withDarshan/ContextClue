@@ -219,10 +219,21 @@ export function loadEvaluationSessions() {
   });
 }
 
+function canonicalStringify(val) {
+  if (val === null || typeof val !== 'object') {
+    return JSON.stringify(val);
+  }
+  if (Array.isArray(val)) {
+    return `[${val.map(canonicalStringify).join(',')}]`;
+  }
+  const keys = Object.keys(val).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalStringify(val[k])}`).join(',')}}`;
+}
+
 /**
- * IA-019: NEVER silently overwrite corrupt or unsupported session history!
- * Returns { ok: false, reason: 'corrupt_history' } if existing history cannot be validated.
- * Handles duplicate sessionId saves idempotently ({ ok: true, reason: 'duplicate_noop' }).
+ * IA-019 + RC-007:
+ * - Never silently overwrite corrupt/unsupported session history.
+ * - True idempotency ONLY for identical canonical payloads; rejects conflicting same-ID records.
  */
 export function saveEvaluationSession(record) {
   const check = validateSessionRecord(record);
@@ -237,10 +248,15 @@ export function saveEvaluationSession(record) {
     return { ok: false, reason: 'corrupt_history' };
   }
   const current = Array.isArray(loaded.value) ? loaded.value : [];
-  if (current.some((s) => s.sessionId === record.sessionId)) {
-    return { ok: true, reason: 'duplicate_noop' };
+  const candidate = { ...record, schemaVersion: STORAGE_SCHEMA_VERSION };
+  const existing = current.find((s) => s.sessionId === record.sessionId);
+  if (existing) {
+    if (canonicalStringify(existing) === canonicalStringify(candidate)) {
+      return { ok: true, reason: 'duplicate_noop' };
+    }
+    return { ok: false, reason: 'conflicting_duplicate_id' };
   }
-  const next = [...current, { ...record, schemaVersion: STORAGE_SCHEMA_VERSION }];
+  const next = [...current, candidate];
   return writeStoredJson(STORAGE_KEYS.SESSIONS, next);
 }
 

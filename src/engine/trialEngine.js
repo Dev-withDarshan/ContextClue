@@ -139,25 +139,26 @@ export function computePostInterruptionMetrics(
   for (let i = returnIdx + 1; i < uniqueEvents.length; i += 1) {
     const evt = uniqueEvents[i];
 
-    // Only errors tied to a policy constraint that actually changed during interruption
+    // RC-009: Count ONLY explicit changed-policy constraint errors (never blank/unrelated errors)
     if (evt.type === 'validation_error') {
       const errKey = evt.meta?.constraintKey;
       if (errKey && changedSet.has(errKey)) {
         postInterruptionConstraintErrors += 1;
-      } else if (!errKey && evt.meta?.constraintError === true && evt.fieldId === 'unitCost' && changedSet.has('unitCap')) {
-        postInterruptionConstraintErrors += 1;
       }
     }
 
-    // Only user-initiated backward navigation to unrelated completed steps
+    // RC-009: Count user-initiated backward navigation to unrelated completed steps
+    // (including backward movements between unrelated completed steps, e.g., Step 2 -> Step 1)
     if (
       evt.type === 'step_nav' &&
       evt.meta?.isUserInitiated !== false &&
       typeof evt.stepIndex === 'number' &&
-      evt.stepIndex < affectedStepIndex &&
-      (typeof evt.meta?.fromStepIndex !== 'number' || evt.meta.fromStepIndex >= affectedStepIndex)
+      evt.stepIndex < affectedStepIndex
     ) {
-      unnecessaryInteractions += 1;
+      const fromStep = evt.meta?.fromStepIndex;
+      if (typeof fromStep !== 'number' || evt.stepIndex < fromStep) {
+        unnecessaryInteractions += 1;
+      }
     }
   }
 

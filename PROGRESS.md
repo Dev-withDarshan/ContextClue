@@ -135,7 +135,7 @@
 
 - **Implementation summary:** Released project-owned Node/esbuild lock and passed clean `npm ci`; merged M7 into `main` (`3acd4f5`); added `base: './'` + manual GitHub Pages workflow (`.github/workflows/deploy-pages.yml`); added `m8EndToEnd.test.jsx`; created 5 research protocol docs (`docs/research/`) and 9 academic docs (`docs/`, including 52-Q&A `VIVA_GUIDE.md`); created `docs/audits/09_FINAL_PROJECT_AUDIT.md` with full `IA-001`–`IA-027` traceability matrix; generated `D:\ContextClue-Final-Review.zip`.
 - **Files changed:** See `docs/audits/09_FINAL_PROJECT_AUDIT.md`.
-- **Test results:** Clean `npm ci` `PASS` (`252` packages), ESLint `PASS` (`0`/`0`), Vitest 2× consecutive `PASS` (**`52 passed / 52`** each), Vite build `PASS` (`0` warnings), full & prod `npm audit` `PASS` (`0` vulnerabilities).
+- **Test results:** Clean `npm ci` `PASS` (`252` packages), ESLint `PASS` (`0`/`0`), Vitest 2× consecutive `PASS` (**`60 passed / 60`** each after `RC-001`–`RC-009` patch), Vite build `PASS` (`0` warnings), full & prod `npm audit` `PASS` (`0` vulnerabilities).
 - **Known limitations:** Interactive `375px`/`390px` DevTools and live console checks remain `NOT VERIFIED`; no real participant sessions conducted yet.
 - **Audit findings:** Recorded in `docs/audits/09_FINAL_PROJECT_AUDIT.md`.
 - **Git commit hash:** Recorded on `feat/milestone-8-release-preparation` (`D:\ContextClue-Final-Review.zip`).
