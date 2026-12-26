@@ -2,9 +2,9 @@
 
 ## Current Status
 
-- **Active Phase:** Milestone 2 — Foundation, Design System & App Shell (Implemented on `feat/milestone-2-foundation`; Awaiting Independent Review)
-- **Application Code:** React + Vite foundation shell, design tokens, hash routing, storage helper, and Vitest smoke tests (no M3–M5 experimental engines yet)
-- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (`main` stable at `78a6898`; M2 on branch `feat/milestone-2-foundation`)
+- **Active Phase:** Milestone 2 — **Completed & Merged to `main`** (Ready to begin Milestone 3)
+- **Application Code:** React 19 + Vite 6 foundation shell, WCAG AA design system, hash routing, storage helper, Vitest 5 / jsdom 31 smoke tests (`0` npm vulnerabilities)
+- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (default branch `main`)
 
 ## Phase Tracker
 
@@ -12,8 +12,8 @@
 |---|---|---|---|
 | M0 | Workspace Audit & Repository Preparation | **Completed** | Commit `3215801`, baseline tag `v0.0.1` preserved |
 | M1 | Requirements, HCI Design & Architecture | **Completed** | Commit `78a6898`, `BITE311L` v1.0 syllabus mapping + Audit 02 (`INIT-001` resolved) |
-| M2 | Project Scaffolding & Design System | **In Review** | Branch `feat/milestone-2-foundation`; lint/tests/build PASS; live browser checks `NOT VERIFIED` (`M2-002`) |
-| M3 | Dual Task Scenarios & Mode A Baseline | Pending | Blocked on M2 review & approval |
+| M2 | Project Scaffolding & Design System | **Completed** | Approved & merged into `main`; `0` npm vulnerabilities; manual `375px`/live-DevTools spot-check noted (`M2-002`) |
+| M3 | Dual Task Scenarios & Mode A Baseline | Ready to Start | Next milestone |
 | M3 | Dual Task Scenarios & Mode A Baseline | Pending | Blocked on M2 |
 | M4 | Interruption Simulator & Mode B Core | Pending | Blocked on M3 |
 | M5 | HCI Evaluation Lab & Data Export | Pending | Blocked on M4 |
@@ -70,12 +70,12 @@
 - **Git commit hash:** `78a6898deb425b81ee22f801e0ebb35839aea6d5` (`78a6898`; baseline tag `v0.0.1` preserved untouched at `b8e5f5a`).
 - **GitHub synchronization status:** **PASS (Verified)** — pushed to `origin/main` at `https://github.com/Dev-withDarshan/ContextClue`.
 
-### Milestone 2 — Project Foundation, Design System & Application Shell (2026-12-26) — **IN REVIEW (`feat/milestone-2-foundation`)**
+### Milestone 2 — Project Foundation, Design System & Application Shell (2026-12-26) — **COMPLETED**
 
 - **Implementation summary:** Installed portable Node.js `v26.15.1` (SHA-256 verified) solely inside `D:\ContextClue\.tools\node` (gitignored), configured local npm cache on `D:`, scaffolded minimal React 19 + Vite 6 + Vitest 3 + ESLint 9 foundation, built calm WCAG AA CSS design system (`tokens.css`, `global.css`, `components.css`), implemented accessible app shell with 4-route hash navigation (`Overview`, `Run Task`, `Evaluation Lab`, `Methodology`), honest empty state, and storage/engine stubs. No M3–M5 experimental engines or fake data added.
 - **Files changed:** See full tree in `docs/audits/03_MILESTONE_2_FOUNDATION_AUDIT.md`.
 - **Test results:** `npm ci` `PASS` (215 packages in 7s), ESLint `PASS` (0 errors/warnings), Vitest `v5.1.2` `PASS` (`3 passed / 3` in 119ms), Vite build `PASS` (`717ms`), full `npm audit` `PASS` (`0` vulnerabilities), `npm audit --omit=dev` `PASS` (`0` vulnerabilities). 6 genuine Chrome screenshots (`1440×900` & `500×812`) captured & visually inspected; interactive DevTools checks (`375px`/`390px`, live Tab/skip link, back/forward, console) remain `NOT VERIFIED` with manual checklist (`M2-002`).
 - **Known limitations:** Interactive Chrome DevTools checks pending manual run via `start-dev.cmd`; informational notices only (`eslint@9.39.5` deprecation, `esbuild@0.25.12` postinstall script).
 - **Audit findings:** Recorded in `docs/audits/03_MILESTONE_2_FOUNDATION_AUDIT.md` (`M2-001`–`M2-004`).
-- **Git commit hash:** Recorded on `feat/milestone-2-foundation` (do not merge into `main` until reviewed).
-- **GitHub synchronization status:** Pushed to `origin/feat/milestone-2-foundation`.
+- **Git commit hash:** Merged from `feat/milestone-2-foundation` (`31ce1bf`) into `main`.
+- **GitHub synchronization status:** **PASS (Verified)** — merged and pushed to `origin/main` (baseline tag `v0.0.1` preserved untouched at `b8e5f5a`).
