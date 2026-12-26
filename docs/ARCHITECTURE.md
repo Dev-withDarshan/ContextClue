@@ -1,19 +1,11 @@
-# Solution Architecture
+# Solution Architecture (Index)
 
-> **Status:** Draft — Blocked on approved requirements in `docs/REQUIREMENTS.md`.
+> **Status:** Draft — Milestone 1 architecture blueprint completed; awaiting user approval before Milestone 2 implementation.
 
-No technology stack, database, framework, or external service has been selected yet.
+Detailed architecture and design documents are maintained in:
 
-## Planned Sections (To Be Completed in Phase 2)
-
-- System architecture overview & diagram
-- Technology stack and justification (favoring simplicity, zero unnecessary dependencies, and undergraduate maintainability)
-- User personas
-- User journeys
-- Information architecture
-- Data flow
-- Database / persistence requirements (if applicable)
-- Core interaction mechanisms
-- HCI principles incorporated (Nielsen's heuristics, Gestalt principles, Fitts's Law, Hick's Law, WCAG accessibility)
-- Novelty and differentiation vs. baseline approaches
-- Security, privacy, and error-handling design
+- [SYSTEM_ARCHITECTURE.md](./SYSTEM_ARCHITECTURE.md) — client-side React/Vite SPA architecture, Mermaid component & sequence diagrams, planned directory layout, edge cases, and privacy/security design.
+- [DATA_MODEL.md](./DATA_MODEL.md) — `localStorage` keys, ER diagram, `ContextCapsule`, `ChangeEvent`, `SessionRecord` schemas, metric formulas, and CSV sanitization.
+- [USER_JOURNEY_AND_INTERACTION_FLOW.md](./USER_JOURNEY_AND_INTERACTION_FLOW.md) — personas, comparative user journeys, interaction flow diagram, and screen hierarchy.
+- [UI_UX_DESIGN_SPECIFICATION.md](./UI_UX_DESIGN_SPECIFICATION.md) — WCAG AA color tokens, typography, spacing, wireframes, responsive breakpoints, UI states, and accessibility checklist.
+- [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md) — incremental Milestones M0–M8 and dependency rules.

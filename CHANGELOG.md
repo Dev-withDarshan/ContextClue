@@ -21,6 +21,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - `docs/TEST_REPORT.md`
   - `docs/AUDIT_REPORT.md`
   - `docs/audits/01_INITIAL_WORKSPACE_AUDIT.md`
+- Completed Milestone 1 planning and architecture documentation (no application code or dependencies installed):
+  - `docs/PROJECT_SPECIFICATION.md`
+  - `docs/HCI_SYLLABUS_MAPPING.md`
+  - `docs/SYSTEM_ARCHITECTURE.md`
+  - `docs/USER_JOURNEY_AND_INTERACTION_FLOW.md`
+  - `docs/UI_UX_DESIGN_SPECIFICATION.md`
+  - `docs/DATA_MODEL.md`
+  - `docs/USABILITY_EVALUATION_PLAN.md`
+  - `docs/DEVELOPMENT_ROADMAP.md`
+  - `docs/ACCEPTANCE_CRITERIA.md`
+  - `docs/audits/02_MILESTONE_1_PLANNING_AUDIT.md`
 
 ### Changed
 

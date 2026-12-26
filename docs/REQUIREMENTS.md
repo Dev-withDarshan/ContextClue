@@ -1,59 +1,10 @@
-# Requirements & Feasibility Audit
+# Requirements & Feasibility Audit (Index)
 
-> **Status:** Draft — Pending user-supplied project details, syllabus, and constraints. No requirements have been invented.
+> **Status:** Milestone 1 Completed (Planning Only) — `INIT-001` resolved with official `BITE311L` v1.0 syllabus mapping. Awaiting explicit authorization to start Milestone 2.
 
-## 1. Project Identity
+Detailed specifications are maintained in:
 
-| Field | Value |
-|---|---|
-| Project Title | `ContextClue` *(exact academic title to be confirmed)* |
-| Academic Level | Undergraduate *(specific year/course to be confirmed)* |
-| Team Size | *To be confirmed* |
-| Submission Timeline | *To be confirmed* |
-
-## 2. Problem Statement
-
-*Pending user input.*
-
-## 3. Target Users
-
-*Pending user input.*
-
-## 4. Objectives & Expected Outcomes
-
-*Pending user input.*
-
-## 5. Course Outcomes & HCI Concept Mapping
-
-| Requirement / Feature | Relevant HCI Concept | Course Outcome | Status |
-|---|---|---|---|
-| *TBD* | *TBD* | *TBD* | Pending input |
-
-## 6. Functional Requirements
-
-*To be populated after requirements are provided and approved.*
-
-## 7. Non-Functional Requirements
-
-*To be populated after requirements are provided and approved (e.g., accessibility, responsiveness, performance, privacy, offline support).*
-
-## 8. Novelty & Practical Usefulness
-
-*Pending problem statement and baseline comparison.*
-
-## 9. Technical Feasibility & Risks
-
-| Area | Assessment | Notes |
-|---|---|---|
-| Workspace | Ready | `D:\ContextClue` initialized with Git (`main`) |
-| Tooling / Dependencies | Pending | Will be chosen after requirements are approved |
-| External APIs / Costs | Pending | Prefer free, local-first options unless genuinely required |
-| Schedule Risk | Pending | Depends on submission deadline and final scope |
-
-## 10. Open Questions / Clarifications Needed
-
-1. Exact project title, problem statement, objectives, and target users.
-2. Deliverable type (web app, browser extension, desktop app, mobile app, etc.).
-3. Course name, syllabus, and required HCI concepts / course outcomes.
-4. Any mandated tech stack, offline requirements, or prohibited services/APIs.
-5. Existing proposal document, synopsis, wireframes, or reference papers.
+- [PROJECT_SPECIFICATION.md](./PROJECT_SPECIFICATION.md) — project identity, problem statement, objectives, MVP vs. optional scope, proposed stack, prior work & novelty assessment, and fairness rules.
+- [HCI_SYLLABUS_MAPPING.md](./HCI_SYLLABUS_MAPPING.md) — verbatim `BITE311L` v1.0 mapping (CO1–CO5, Modules 1–8; strongest alignment Module 3 & Module 7).
+- [ACCEPTANCE_CRITERIA.md](./ACCEPTANCE_CRITERIA.md) — testable acceptance criteria (`AC-01`–`AC-15`), currently `NOT VERIFIED`.
+- [02_MILESTONE_1_PLANNING_AUDIT.md](./audits/02_MILESTONE_1_PLANNING_AUDIT.md) — findings-resolution matrix.

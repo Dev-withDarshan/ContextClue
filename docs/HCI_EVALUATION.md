@@ -1,28 +1,12 @@
-# HCI Evaluation Plan
+# HCI Evaluation Plan (Index)
 
-> **Status:** Draft — Pending approved requirements and implemented core workflows.
->
-> **Integrity Rule:** No participant responses, experimental results, statistical improvements, or usability scores may be fabricated. All reported metrics must come from actual evaluation sessions or reproducible automated audits.
+> **Status:** Draft — Methodology defined in Milestone 1. **No evaluation sessions have been conducted and no usability data has been fabricated.**
 
-## Planned Evaluation Methodology (Phase 5)
+See full protocol and concept mapping in:
 
-Once `docs/REQUIREMENTS.md` and `docs/ARCHITECTURE.md` are approved, this document will define a reproducible evaluation protocol covering:
+- [USABILITY_EVALUATION_PLAN.md](./USABILITY_EVALUATION_PLAN.md) — research questions, counterbalanced within-subjects design, metrics, Raw NASA-TLX & SUS procedures, accessibility checks, and ethical reporting guardrails.
+- [HCI_SYLLABUS_MAPPING.md](./HCI_SYLLABUS_MAPPING.md) — verbatim `BITE311L` v1.0 syllabus mapping (CO1–CO5, Modules 1–8).
 
-1. **Task-based usability metrics**
-   - Task completion rate
-   - Task completion time
-   - User error rate
-2. **Standardized subjective measures**
-   - System Usability Scale (SUS) questionnaire
-   - Post-task satisfaction notes
-3. **Expert & automated inspections**
-   - Heuristic evaluation against Nielsen's 10 Usability Heuristics
-   - Accessibility evaluation (keyboard navigation, contrast, semantic structure, ARIA where needed)
-4. **Baseline comparison**
-   - Comparison against the baseline interaction approach defined in Phase 2
-5. **Procedure & ethics**
-   - Informed consent, anonymized participant IDs, standardized task scripts, and honest reporting of limitations
+## Recorded Results
 
-## Results
-
-*No evaluation sessions have been conducted yet.*
+*None yet — real participant sessions will be logged here only after the Evaluation Lab is implemented and sessions are conducted.*
