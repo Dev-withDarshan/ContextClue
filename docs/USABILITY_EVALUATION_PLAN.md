@@ -54,7 +54,8 @@ All metrics are recorded **separately** to prevent conflation:
 
 | Metric | Field / Key | Precise Definition | Unit / Type |
 |---|---|---|---|
-| **Resumption lag** | `resumptionLagMs` | Interval between returning from the interruption (`resumedAt`) and performing the **first correct task-progress action** (`firstCorrectActionAt` — e.g., editing the impacted field, clicking the recovery jump button targeting the impacted field, or advancing correctly toward resolving the pending requirement). Merely dismissing a banner, clicking empty space, or navigating backwards unnecessarily does **not** stop the timer. | `ms` (displayed in `s`) |
+| **Resumption lag** | `resumptionLagMs` | Interval between returning from the interruption (`resumedAt`) and performing the **first equivalent, objectively identifiable correct task-progress action** in **both Mode A and Mode B** (entering/updating a valid value on the impacted or required pending task field). A Mode B recovery jump button, automatic focus movement, panel dismissal, blank click, or unnecessary backtracking does **not** stop this primary timer. | `ms` (displayed in `s`) |
+| **Recovery navigation time** *(Mode B only)* | `recoveryNavTimeMs` | Interval from `resumedAt` until clicking a Context Recovery Panel action (`recovery_jump` / `recovery_dismiss`), tracked **separately** so it does not bias `resumptionLagMs`. | `ms` (displayed in `s`) |
 | **Active task completion time** | `activeTaskTimeMs` | `totalElapsedMs - interruptionDurationMs` (clamped `>= 0`). | `ms` (displayed in `s`) |
 | **Total elapsed time** | `totalElapsedMs` | `completedAt - startedAt`. | `ms` (displayed in `s`) |
 | **Interruption duration** | `interruptionDurationMs` | `resumedAt - interruptedAt`. | `ms` (displayed in `s`) |

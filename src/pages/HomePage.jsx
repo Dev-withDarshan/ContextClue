@@ -1,5 +1,4 @@
 import { Button } from '../components/common/Button.jsx';
-import { NoticeBanner } from '../components/common/NoticeBanner.jsx';
 import { StatusTag } from '../components/common/StatusTag.jsx';
 
 const MILESTONE_MODULES = [
@@ -11,9 +10,9 @@ const MILESTONE_MODULES = [
   },
   {
     name: 'Dual Task Scenarios (S1 & S2) & Mode A Baseline',
-    statusLabel: 'Planned (M3)',
-    tone: 'planned',
-    detail: 'Conference Travel & Equipment Procurement 4-step workflows with normal draft persistence.'
+    statusLabel: 'Implemented (M3)',
+    tone: 'ready',
+    detail: 'Shared 4-step form engine, field & logical validation, editable review, and schema-validated local draft persistence.'
   },
   {
     name: 'Interruption Simulator, Context Capsule & Recovery UI',
@@ -33,34 +32,27 @@ export function HomePage({ onNavigate }) {
   return (
     <div className="stack-xl">
       <section className="page-header stack-md">
-        <p className="page-eyebrow">BITE311L · Milestone 2 Foundation</p>
-        <h1>Interruption-Resilient Interface for Multi-Step Digital Tasks</h1>
+        <p className="page-eyebrow">BITE311L · Human-Computer Interaction</p>
+        <h1>ContextClue Task Workspace</h1>
         <p className="page-lead">
-          ContextClue is an undergraduate HCI research application built to evaluate whether
-          explicit context recovery and change awareness reduce resumption lag, post-interruption
-          errors, and cognitive workload compared to a conventional multi-step form.
+          Complete realistic, synthetic multi-step digital request workflows with real-time
+          validation, clear policy constraints, and automatic local draft recovery.
         </p>
         <div className="actions-row">
           <Button variant="primary" onClick={() => onNavigate('/run')}>
-            Open Task Workspace Shell
+            Open Task Workspace
           </Button>
           <Button variant="secondary" onClick={() => onNavigate('/lab')}>
-            View Evaluation Lab
+            Evaluation Lab
           </Button>
           <Button variant="ghost" onClick={() => onNavigate('/methodology')}>
-            Read Study Methodology
+            Study Methodology
           </Button>
         </div>
       </section>
 
-      <NoticeBanner title="Milestone 2 scope notice" tone="warning">
-        This build implements the <strong>foundation shell, design system, and navigation only</strong>.
-        Task forms, the Interruption Simulator, Context Capsule engine, Change-Awareness diffing,
-        and telemetry analytics are <strong>not yet implemented</strong> and are labeled accordingly.
-      </NoticeBanner>
-
       <section className="stack-md" aria-labelledby="module-status-heading">
-        <h2 id="module-status-heading">Development Status</h2>
+        <h2 id="module-status-heading">Project Implementation Status</h2>
         <div className="table-wrap">
           <table className="data-table">
             <thead>

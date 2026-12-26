@@ -11,11 +11,11 @@ export function MethodologyPage() {
   return (
     <div className="stack-xl">
       <section className="page-header stack-sm">
-        <p className="page-eyebrow">BITE311L · Experimental Protocol</p>
+        <p className="page-eyebrow">Evaluator View · BITE311L Experimental Protocol</p>
         <h1>Study Methodology &amp; Fairness Rules</h1>
         <p className="page-lead">
-          Summary of the approved Milestone 1 evaluation protocol designed as an exploratory
-          undergraduate usability study.
+          Detailed research protocol for evaluators. Kept separate from the participant task
+          workspace to avoid priming participants with expected study outcomes.
         </p>
       </section>
 
@@ -23,8 +23,9 @@ export function MethodologyPage() {
         <h2 id="fairness-heading">Fair Baseline Guarantee</h2>
         <p className="muted">
           Mode A (Conventional Baseline) retains typed form inputs across interruptions, uses the
-          same visual design tokens and accessibility standards, and experiences the exact same
-          interruption duration, trigger point, and simulated environment change as Mode B.
+          same visual design tokens, accessible policy constraints panel, and validation rules, and
+          experiences the exact same interruption duration, trigger point, and simulated
+          environment change as Mode B.
         </p>
       </section>
 
@@ -52,11 +53,13 @@ export function MethodologyPage() {
         </div>
       </section>
 
-      <NoticeBanner title="Precise resumption lag definition">
-        Resumption lag is defined strictly as <code>firstCorrectActionAt - resumedAt</code>: the
-        interval between returning from the interruption and performing the first{' '}
-        <strong>correct task-progress action</strong>. Dismissing a banner, clicking blank space,
-        or redundant backtracking does not stop the timer.
+      <NoticeBanner title="Precise resumption lag definition (IA-002)">
+        Resumption lag is defined strictly as <code>firstCorrectActionAt - resumedAt</code>,
+        using an <strong>equivalent, objectively identifiable correct task-progress action</strong>{' '}
+        in both Mode A and Mode B (e.g., entering or updating a valid value on the impacted or
+        required pending field). A Mode B recovery jump button, automatic focus movement, or panel
+        dismissal does <strong>not</strong> stop the primary timer; recovery panel actions are
+        tracked separately as <code>recoveryNavTimeMs</code>.
       </NoticeBanner>
     </div>
   );

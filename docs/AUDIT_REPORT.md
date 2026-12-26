@@ -7,6 +7,7 @@
 - [01_INITIAL_WORKSPACE_AUDIT.md](./audits/01_INITIAL_WORKSPACE_AUDIT.md) — Initial workspace inspection, Git/GitHub CLI environment check, and repository scaffolding review (2026-12-26).
 - [02_MILESTONE_1_PLANNING_AUDIT.md](./audits/02_MILESTONE_1_PLANNING_AUDIT.md) — Milestone 1 planning corrections, official `BITE311L` v1.0 syllabus mapping, experimental rigor, novelty validation, and findings-resolution matrix (2026-12-26).
 - [03_MILESTONE_2_FOUNDATION_AUDIT.md](./audits/03_MILESTONE_2_FOUNDATION_AUDIT.md) — Milestone 2 React/Vite foundation, design system, app shell, dependency inventory, smoke tests, `npm audit`, and open findings (2026-12-26).
+- [04_MILESTONE_3_TASK_WORKSPACE_AUDIT.md](./audits/04_MILESTONE_3_TASK_WORKSPACE_AUDIT.md) — Milestone 3 dual task scenarios, shared form engine, schema-validated draft persistence, `IA-001`–`IA-006` remediation, and scenario parity matrix (2026-12-26).
 
 ## Open Findings Summary
 
@@ -21,6 +22,12 @@
 | M2-004 | Informational | Dependencies | **Open (Informational)** | Deprecation notice for `eslint@9.39.5` and `esbuild@0.25.12` postinstall script notice (`whatwg-encoding` deprecation removed by upgrade). |
 | M2-005 | Low | Dev Server | **Resolved** | Added `server.watch.ignored` in `vite.config.js` to prevent `EBUSY` crashes on `.tmp/`. |
 | M2-006 | Low | Responsive UI | **Resolved** | Fixed mobile header nav stacking, `min-width: 0` container guards, and `.panel-header-row` wrapping. |
+| IA-001 | Medium | Accessibility / Routing | **Resolved** | Skip link focuses `#main-content` without changing hash route (`App.test.jsx` regression test PASS). |
+| IA-002 | Medium | Methodology | **Resolved** | Reconciled `resumptionLagMs` as equivalent task-progress action across both modes; Mode B recovery nav tracked separately as `recoveryNavTimeMs`. |
+| IA-003 | Low | Documentation | **Resolved** | Corrected illustrative SUS score in `DATA_MODEL.md` from `82.5` to `77.5` and labeled example as schema-only. |
+| IA-004 | Medium | Persistence | **Resolved** | Implemented `validateDraftShape`, version checks, corrupt/unavailable/quota handling, and scenario isolation (`storage.test.js` 5/5 PASS). |
+| IA-005 | Low | Scripts | **Resolved** | Added `pushd "%ROOT%"` / `popd` and clean exit handling in `start-dev.cmd` and `start-verify.cmd`. |
+| IA-006 | Low | Documentation | **Resolved** | Reconciled `README.md`, `PROGRESS.md`, `CHANGELOG.md`, `TEST_REPORT.md`, and `ACCEPTANCE_CRITERIA.md`. |
 
 ## Phase 6 Audit Scope (Pending Implementation)
 

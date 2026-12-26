@@ -1,22 +1,19 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../App.jsx';
-import { readStoredJson, STORAGE_KEYS, STORAGE_SCHEMA_VERSION } from '../state/storage.js';
 
-describe('ContextClue Milestone 2 foundation shell', () => {
+describe('ContextClue application shell & routing', () => {
   beforeEach(() => {
     window.location.hash = '#/';
     window.localStorage.clear();
   });
 
-  it('renders the overview landing page with honest Milestone 2 scope notice', () => {
+  it('renders the overview landing page with links to live workspace, lab, and methodology', () => {
     render(<App />);
     expect(
-      screen.getByRole('heading', {
-        name: /interruption-resilient interface for multi-step digital tasks/i
-      })
+      screen.getByRole('heading', { name: /contextclue task workspace/i })
     ).toBeInTheDocument();
-    expect(screen.getByText(/foundation shell, design system, and navigation only/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /open task workspace/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /skip to main content/i })).toBeInTheDocument();
   });
 
@@ -24,10 +21,8 @@ describe('ContextClue Milestone 2 foundation shell', () => {
     render(<App />);
 
     fireEvent.click(screen.getByRole('link', { name: 'Run Task' }));
-    expect(screen.getByRole('heading', { name: 'Task Workspace' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Conference Travel Request' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Run Task' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByText('Conference Travel Request')).toBeInTheDocument();
-    expect(screen.getByText('Equipment Procurement Request')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: 'Evaluation Lab' }));
     expect(screen.getByRole('heading', { name: 'Evaluation Lab' })).toBeInTheDocument();
@@ -40,12 +35,16 @@ describe('ContextClue Milestone 2 foundation shell', () => {
     expect(screen.getByText('Order 4')).toBeInTheDocument();
   });
 
-  it('handles corrupt localStorage JSON safely without throwing', () => {
-    window.localStorage.setItem(STORAGE_KEYS.SESSIONS, '{not-valid-json');
-    const result = readStoredJson(STORAGE_KEYS.SESSIONS, []);
-    expect(STORAGE_SCHEMA_VERSION).toBe(1);
-    expect(result.ok).toBe(false);
-    expect(result.reason).toBe('corrupt');
-    expect(result.value).toEqual([]);
+  it('IA-001 regression: skip-to-content focuses main without changing the active route or hash', () => {
+    window.location.hash = '#/lab';
+    render(<App />);
+
+    expect(screen.getByRole('heading', { name: 'Evaluation Lab' })).toBeInTheDocument();
+    const skipLink = screen.getByRole('link', { name: /skip to main content/i });
+    fireEvent.click(skipLink);
+
+    expect(window.location.hash).toBe('#/lab');
+    expect(screen.getByRole('heading', { name: 'Evaluation Lab' })).toBeInTheDocument();
+    expect(document.activeElement).toBe(document.getElementById('main-content'));
   });
 });
