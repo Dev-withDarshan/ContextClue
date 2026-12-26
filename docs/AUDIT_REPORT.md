@@ -12,6 +12,7 @@
 - [06_MILESTONE_5_EVALUATION_LAB_AUDIT.md](./audits/06_MILESTONE_5_EVALUATION_LAB_AUDIT.md) — Milestone 5 Evaluation Lab, 4-order counterbalancing, SUS & Raw NASA-TLX questionnaires, Recharts comparisons, formula-safe CSV export, and `40/40` test evidence (2026-12-26).
 - [07_MILESTONE_6_RESEARCH_READINESS_AUDIT.md](./audits/07_MILESTONE_6_RESEARCH_READINESS_AUDIT.md) — Milestone 6 derived post-interruption metrics (`M5-002`), lazy-loaded `LabPage` (`M5-001`), polished UI/Quick Demo, `43/43` tests, screenshots, and external audit prep (2026-12-26).
 - [08_MILESTONE_7_INDEPENDENT_AUDIT_REMEDIATION.md](./audits/08_MILESTONE_7_INDEPENDENT_AUDIT_REMEDIATION.md) — Milestone 7 remediation of `IA-016`–`IA-027`, protocol bump to `1.1`, `50/50` ×2 repeated test runs, and `0` npm vulnerabilities (2026-12-26).
+- [09_FINAL_PROJECT_AUDIT.md](./audits/09_FINAL_PROJECT_AUDIT.md) — Final Milestone 8 release-candidate audit, clean `npm ci`, `52/52` ×2 repeated test runs, `IA-001`–`IA-027` traceability matrix, deployment readiness, and remaining human-dependent checks (2026-12-26).
 
 ## Open Findings Summary
 

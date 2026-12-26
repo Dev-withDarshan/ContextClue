@@ -2,9 +2,9 @@
 
 ## Current Status
 
-- **Active Phase:** Milestone 7 — Independent Audit Remediation `IA-016`–`IA-027` (`feat/milestone-7-audit-remediation`; Awaiting Review)
-- **Application Code:** React 19 + Vite 6 + Protocol `v1.1`, enforced 4-order counterbalancing, strict recomputed SUS/TLX validation, matched-subset paired stats, validated `ContextCapsule`, event-log JSON export, Vitest 5 (**50/50 ×2 passing**), `0` npm vulnerabilities
-- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (`main` stable at `cc47061`; M7 on branch `feat/milestone-7-audit-remediation`)
+- **Active Phase:** Milestone 8 — Final Verification, Research Readiness, Release Prep & Viva Mastery (`feat/milestone-8-release-preparation`; Release Candidate Awaiting Final External Audit)
+- **Application Code:** React 19 + Vite 6 (`base: './'`) + GitHub Pages workflow + Protocol `v1.1` + 5 research docs + 9 academic docs (incl. 52-Q&A `VIVA_GUIDE.md`), clean `npm ci`, Vitest 5 (**52/52 ×2 passing**), `0` npm vulnerabilities
+- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (`main` stable at `3acd4f5`; M8 on branch `feat/milestone-8-release-preparation`)
 
 ## Phase Tracker
 
@@ -129,4 +129,14 @@
 - **Known limitations:** Interactive `375px`/`390px` DevTools and live console checks remain `NOT VERIFIED`; `npm ci` needs external dev server closed.
 - **Audit findings:** Recorded in `docs/audits/08_MILESTONE_7_INDEPENDENT_AUDIT_REMEDIATION.md`.
 - **Git commit hash:** Recorded on `feat/milestone-7-audit-remediation`.
-- **GitHub synchronization status:** Pushed to `origin/feat/milestone-7-audit-remediation`.
+- **GitHub synchronization status:** Pushed to `origin/feat/milestone-7-audit-remediation`, merged into `main` (`3acd4f5`).
+
+### Milestone 8 — Final Verification, Research Readiness, Release Prep & Viva Mastery (2026-12-26) — **RELEASE CANDIDATE (`feat/milestone-8-release-preparation`)**
+
+- **Implementation summary:** Released project-owned Node/esbuild lock and passed clean `npm ci`; merged M7 into `main` (`3acd4f5`); added `base: './'` + manual GitHub Pages workflow (`.github/workflows/deploy-pages.yml`); added `m8EndToEnd.test.jsx`; created 5 research protocol docs (`docs/research/`) and 9 academic docs (`docs/`, including 52-Q&A `VIVA_GUIDE.md`); created `docs/audits/09_FINAL_PROJECT_AUDIT.md` with full `IA-001`–`IA-027` traceability matrix; generated `D:\ContextClue-Final-Review.zip`.
+- **Files changed:** See `docs/audits/09_FINAL_PROJECT_AUDIT.md`.
+- **Test results:** Clean `npm ci` `PASS` (`252` packages), ESLint `PASS` (`0`/`0`), Vitest 2× consecutive `PASS` (**`52 passed / 52`** each), Vite build `PASS` (`0` warnings), full & prod `npm audit` `PASS` (`0` vulnerabilities).
+- **Known limitations:** Interactive `375px`/`390px` DevTools and live console checks remain `NOT VERIFIED`; no real participant sessions conducted yet.
+- **Audit findings:** Recorded in `docs/audits/09_FINAL_PROJECT_AUDIT.md`.
+- **Git commit hash:** Recorded on `feat/milestone-8-release-preparation` (`D:\ContextClue-Final-Review.zip`).
+- **GitHub synchronization status:** Pushed to `origin/feat/milestone-8-release-preparation`.
