@@ -35,7 +35,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- None.
+- Updated `.gitignore` to exclude project-local `.tools/`, `.npm-cache/`, and `.tmp/`.
+
+### Added (Milestone 2 — `feat/milestone-2-foundation`)
+
+- Scaffolded minimal React 19 + Vite 6 + ESLint 9 + Vitest 3 application inside `D:\ContextClue` with project-local `.npmrc` cache on `D:`.
+- Added calm, accessible CSS design system (`src/styles/tokens.css`, `global.css`, `components.css`) with WCAG AA tokens, `:focus-visible`, and `prefers-reduced-motion`.
+- Added reusable UI components (`Button`, `NoticeBanner`, `StatusTag`, `EmptyState`, `AppShell`) and 4-route hash navigation (`HomePage`, `RunTaskPage`, `LabPage`, `MethodologyPage`).
+- Added storage/engine/scenario stubs (`src/state/storage.js`, `src/engine/index.js`, `src/data/scenarios.js`) and smoke tests (`src/test/App.test.jsx`).
+- Added `docs/audits/03_MILESTONE_2_FOUNDATION_AUDIT.md`.
 
 ### Removed
 

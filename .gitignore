@@ -86,3 +86,8 @@ playwright-report/
 test-results/
 cypress/screenshots/
 cypress/videos/
+
+# Project-local toolchain, cache, and temp files (kept on D:)
+.tools/
+.npm-cache/
+.tmp/
