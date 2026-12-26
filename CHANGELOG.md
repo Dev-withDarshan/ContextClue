@@ -78,6 +78,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Added `scoring.test.js`, `csvExport.test.js`, `studyEngine.test.js`, and `EvaluationLab.test.jsx` (`40/40` total passing).
 - Added `docs/audits/06_MILESTONE_5_EVALUATION_LAB_AUDIT.md`.
 
+### Added (Milestone 6 — `feat/milestone-6-polish`)
+
+- Resolved `M5-002`: implemented `computePostInterruptionMetrics` in `src/engine/trialEngine.js` deriving `postInterruptionConstraintErrors` and `unnecessaryInteractions` from deduplicated trial events (returns `null` when unmeasurable or invalidated); added `src/test/m6Metrics.test.js` (`43/43` tests passing).
+- Resolved `M5-001`: lazy-loaded `LabPage` (Recharts) via `React.lazy` + `<Suspense>` in `src/App.jsx`, reducing initial JS chunk from `765.79 kB` to `302.38 kB` (`−60.5%`, zero Vite chunk warnings).
+- Polished `HomePage.jsx` with calm research product layout and one-click Mode B / Mode A Quick Demo launches (strictly excluded from formal study stats).
+- Added `docs/audits/07_MILESTONE_6_RESEARCH_READINESS_AUDIT.md` and 5 Milestone 6 screenshots in `docs/screenshots/`.
+
+### Added (Milestone 7 — `feat/milestone-7-audit-remediation`)
+
+- Remediated all 12 independent audit findings `IA-016`–`IA-027` and bumped `PROTOCOL_VERSION` to `1.1`.
+- Enforced 4-order counterbalancing (`getNextRequiredTrial`), rejected same-scenario pairs, preserved corrupt session history on save failure, added Retry + JSON backup on save failure, added recomputed SUS/TLX validation, switched paired stats to identical matched subsets, added changed-policy-only error tracking + event-log JSON export, hardened `InterruptionOverlay` (focus trap, scrollable, withdraw action), added participant briefing & consent reset, added Quick Demo conflict handling, validated `ContextCapsule` step states, made `.npmrc` portable (`cache=.npm-cache`), and stabilized lazy `LabPage` tests.
+- Added `src/test/m7Audit.test.jsx` (`50/50` ×2 consecutive Vitest runs passing).
+- Added `docs/audits/08_MILESTONE_7_INDEPENDENT_AUDIT_REMEDIATION.md`.
+
 ### Removed
 
 - None.

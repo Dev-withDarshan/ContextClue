@@ -12,12 +12,21 @@ import {
 
 describe('Milestone 4 pure engines', () => {
   it('creates a deeply frozen immutable ContextCapsule with zero shared references', () => {
-    const values = { requesterRef: 'LAB-104', unitCost: '200' };
+    const values = {
+      requesterRef: 'LAB-104',
+      title: 'HCI Symposium',
+      targetDate: '2027-02-10',
+      category: 'rail',
+      vendor: 'Campus Hotel',
+      quantity: '2',
+      unitCost: '200'
+    };
     const env = { ...SCENARIOS.S1.initialEnv };
     const capsule = createContextCapsule({
       trialId: 'trial_test_1',
       scenario: SCENARIOS.S1,
       stepIndex: 2,
+      visitedMaxStep: 2,
       values,
       lastFieldId: 'unitCost',
       envSnapshot: env,
@@ -31,6 +40,7 @@ describe('Milestone 4 pure engines', () => {
     expect(capsule.formSnapshot.unitCost).toBe('200');
     expect(capsule.envSnapshot.unitCap).toBe(220);
     expect(capsule.completedSteps.length).toBe(2);
+    expect(capsule.invalidSteps.length).toBe(0);
     expect(capsule.pendingSteps.length).toBe(2);
     expect(Object.isFrozen(capsule)).toBe(true);
     expect(Object.isFrozen(capsule.formSnapshot)).toBe(true);

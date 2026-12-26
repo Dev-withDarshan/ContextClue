@@ -1,6 +1,6 @@
 /**
  * RFC 4180 CSV exporter with spreadsheet formula-injection protection
- * (including leading whitespace and control characters).
+ * (including leading whitespace and control characters) plus anonymized event-log export (IA-022).
  */
 
 function startsWithFormulaTrigger(str) {
@@ -37,18 +37,24 @@ export const CSV_COLUMNS = [
   'sessionType',
   'protocolVersion',
   'counterbalanceOrder',
+  'trialNumber',
+  'consentGiven',
   'mode',
   'scenarioId',
   'status',
   'timingInvalidated',
   'refreshCount',
   'exclusionReason',
+  'interruptionCompleted',
+  'lookupResponse',
   'startedAt',
   'interruptedAt',
   'resumedAt',
   'completedAt',
+  'totalElapsedMs',
   'resumptionLagMs',
   'recoveryNavTimeMs',
+  'constraintCorrectionTimeMs',
   'activeTaskTimeMs',
   'interruptionDurationMs',
   'validationErrors',
@@ -73,18 +79,24 @@ export function serializeSessionsToCsv(sessions) {
       s.sessionType,
       s.protocolVersion,
       s.counterbalanceOrder ?? '',
+      s.trialNumber ?? '',
+      Boolean(s.consentGiven),
       s.mode,
       s.scenarioId,
       s.status,
       Boolean(s.timingInvalidated),
       s.refreshCount ?? 0,
       s.exclusionReason || '',
+      Boolean(s.interruptionCompleted),
+      s.lookupResponse || '',
       s.startedAt || '',
       s.interruptedAt || '',
       s.resumedAt || '',
       s.completedAt || '',
+      t.totalElapsedMs ?? '',
       t.resumptionLagMs ?? '',
       t.recoveryNavTimeMs ?? '',
+      t.constraintCorrectionTimeMs ?? '',
       t.activeTaskTimeMs ?? '',
       t.interruptionDurationMs ?? '',
       t.validationErrors ?? '',
@@ -106,8 +118,24 @@ export function serializeSessionsToCsv(sessions) {
   return rows.join('\r\n');
 }
 
-export function triggerCsvDownload(csvText, filename = 'contextclue-evaluation-sessions.csv') {
-  const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+export function serializeEventLogsToJson(sessions) {
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    records: (sessions || []).map((s) => ({
+      sessionId: s.sessionId,
+      participantId: s.participantId,
+      sessionType: s.sessionType,
+      protocolVersion: s.protocolVersion,
+      mode: s.mode,
+      scenarioId: s.scenarioId,
+      events: Array.isArray(s.events) ? s.events : []
+    }))
+  };
+  return JSON.stringify(payload, null, 2);
+}
+
+export function triggerFileDownload(content, filename, mimeType = 'text/csv;charset=utf-8;') {
+  const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -116,4 +144,8 @@ export function triggerCsvDownload(csvText, filename = 'contextclue-evaluation-s
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+
+export function triggerCsvDownload(csvText, filename = 'contextclue-evaluation-sessions.csv') {
+  triggerFileDownload(csvText, filename, 'text/csv;charset=utf-8;');
 }

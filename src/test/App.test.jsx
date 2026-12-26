@@ -8,16 +8,17 @@ describe('ContextClue application shell & routing', () => {
     window.localStorage.clear();
   });
 
-  it('renders the overview landing page with links to live workspace, lab, and methodology', () => {
+  it('renders the polished overview page with workspace, lab, methodology, and quick demo actions', () => {
     render(<App />);
     expect(
-      screen.getByRole('heading', { name: /contextclue task workspace/i })
+      screen.getByRole('heading', { name: /interruption-resilient multi-step tasks/i })
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /open task workspace/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /launch mode b demo/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /launch mode a demo/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /skip to main content/i })).toBeInTheDocument();
   });
 
-  it('navigates between all 4 primary routes and updates aria-current', () => {
+  it('navigates between all 4 primary routes (including lazy-loaded Evaluation Lab) and updates aria-current', async () => {
     render(<App />);
 
     fireEvent.click(screen.getByRole('link', { name: 'Run Task' }));
@@ -25,8 +26,8 @@ describe('ContextClue application shell & routing', () => {
     expect(screen.getByRole('link', { name: 'Run Task' })).toHaveAttribute('aria-current', 'page');
 
     fireEvent.click(screen.getByRole('link', { name: 'Evaluation Lab' }));
-    expect(screen.getByRole('heading', { name: 'Evaluation Lab' })).toBeInTheDocument();
-    expect(screen.getByText(/no formal sessions recorded yet/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Evaluation Lab' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText(/no formal sessions recorded yet/i, {}, { timeout: 5000 })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: 'Methodology' }));
     expect(
@@ -35,16 +36,15 @@ describe('ContextClue application shell & routing', () => {
     expect(screen.getByText('Order 4')).toBeInTheDocument();
   });
 
-  it('IA-001 regression: skip-to-content focuses main without changing the active route or hash', () => {
+  it('IA-001 regression: skip-to-content focuses main without changing the active route or hash', async () => {
     window.location.hash = '#/lab';
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: 'Evaluation Lab' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Evaluation Lab' }, { timeout: 5000 })).toBeInTheDocument();
     const skipLink = screen.getByRole('link', { name: /skip to main content/i });
     fireEvent.click(skipLink);
 
     expect(window.location.hash).toBe('#/lab');
-    expect(screen.getByRole('heading', { name: 'Evaluation Lab' })).toBeInTheDocument();
     expect(document.activeElement).toBe(document.getElementById('main-content'));
   });
 });

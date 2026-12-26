@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { AppShell } from './components/layout/AppShell.jsx';
 import { HomePage } from './pages/HomePage.jsx';
 import { RunTaskPage } from './pages/RunTaskPage.jsx';
-import { LabPage } from './pages/LabPage.jsx';
 import { MethodologyPage } from './pages/MethodologyPage.jsx';
+
+// M5-001: Lazy-load Evaluation Lab (and Recharts) so initial task workspace bundle stays lean
+const LabPage = lazy(() => import('./pages/LabPage.jsx').then((m) => ({ default: m.LabPage })));
 
 const VALID_PATHS = new Set(['/', '/run', '/lab', '/methodology']);
 
@@ -15,6 +17,7 @@ function readHashPath() {
 
 export function App() {
   const [currentPath, setCurrentPath] = useState(readHashPath);
+  const [quickDemoMode, setQuickDemoMode] = useState(null);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -24,8 +27,13 @@ export function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  const navigate = (path) => {
+  const navigate = (path, options = {}) => {
     const target = VALID_PATHS.has(path) ? path : '/';
+    if (options.demoMode) {
+      setQuickDemoMode(options.demoMode);
+    } else if (target !== '/run') {
+      setQuickDemoMode(null);
+    }
     if (window.location.hash !== `#${target}`) {
       window.location.hash = `#${target}`;
     }
@@ -39,10 +47,20 @@ export function App() {
   let page;
   switch (currentPath) {
     case '/run':
-      page = <RunTaskPage />;
+      page = <RunTaskPage initialDemoMode={quickDemoMode} onClearDemo={() => setQuickDemoMode(null)} />;
       break;
     case '/lab':
-      page = <LabPage onNavigate={navigate} />;
+      page = (
+        <Suspense
+          fallback={
+            <div className="panel" role="status" aria-live="polite">
+              Loading Evaluation Lab…
+            </div>
+          }
+        >
+          <LabPage onNavigate={navigate} />
+        </Suspense>
+      );
       break;
     case '/methodology':
       page = <MethodologyPage />;

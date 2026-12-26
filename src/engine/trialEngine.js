@@ -1,6 +1,6 @@
 /**
- * Explicit Trial State Machine & monotonic duration timing helpers.
- * Keeps trial lifecycle transitions simple, deterministic, and idempotent.
+ * Explicit Trial State Machine, monotonic duration timing helpers,
+ * and objective event-derived post-interruption metrics (IA-022).
  */
 
 export const TRIAL_STATES = {
@@ -56,6 +56,7 @@ export function safeDurationMs(startMs, endMs) {
 export function computeTrialTimings(timings) {
   if (!timings || timings.timingInvalidated) {
     return {
+      totalElapsedMs: null,
       interruptionDurationMs: null,
       resumptionLagMs: null,
       recoveryNavTimeMs: null,
@@ -78,11 +79,90 @@ export function computeTrialTimings(timings) {
       : totalElapsedMs;
 
   return {
+    totalElapsedMs,
     interruptionDurationMs,
     resumptionLagMs,
     recoveryNavTimeMs,
     constraintCorrectionTimeMs,
     activeTaskTimeMs,
     timingInvalidated: false
+  };
+}
+
+/**
+ * IA-022: Derives postInterruptionConstraintErrors and unnecessaryInteractions
+ * objectively and identically for Mode A and Mode B from deduplicated trial events.
+ * - postInterruptionConstraintErrors counts ONLY validation_error events matching
+ *   a policy constraint that ACTUALLY changed (default: ['unitCap']).
+ * - unnecessaryInteractions counts ONLY user-initiated backward step_nav events
+ *   to unrelated already-completed steps (stepIndex < affectedStepIndex).
+ * Returns null (never silently 0) when evidence is missing or invalidated.
+ */
+export function computePostInterruptionMetrics(
+  events,
+  {
+    affectedStepIndex = 2,
+    changedConstraintKeys = ['unitCap'],
+    timingInvalidated = false
+  } = {}
+) {
+  if (timingInvalidated || !Array.isArray(events) || events.length === 0) {
+    return {
+      postInterruptionConstraintErrors: null,
+      unnecessaryInteractions: null
+    };
+  }
+
+  const changedSet = new Set(changedConstraintKeys || []);
+  const seen = new Set();
+  const uniqueEvents = [];
+  for (const evt of events) {
+    if (!evt || typeof evt.eventId !== 'string' || typeof evt.type !== 'string') {
+      continue;
+    }
+    if (seen.has(evt.eventId)) continue;
+    seen.add(evt.eventId);
+    uniqueEvents.push(evt);
+  }
+
+  const returnIdx = uniqueEvents.findIndex((e) => e.type === 'interruption_return');
+  if (returnIdx === -1) {
+    return {
+      postInterruptionConstraintErrors: null,
+      unnecessaryInteractions: null
+    };
+  }
+
+  let postInterruptionConstraintErrors = 0;
+  let unnecessaryInteractions = 0;
+
+  for (let i = returnIdx + 1; i < uniqueEvents.length; i += 1) {
+    const evt = uniqueEvents[i];
+
+    // Only errors tied to a policy constraint that actually changed during interruption
+    if (evt.type === 'validation_error') {
+      const errKey = evt.meta?.constraintKey;
+      if (errKey && changedSet.has(errKey)) {
+        postInterruptionConstraintErrors += 1;
+      } else if (!errKey && evt.meta?.constraintError === true && evt.fieldId === 'unitCost' && changedSet.has('unitCap')) {
+        postInterruptionConstraintErrors += 1;
+      }
+    }
+
+    // Only user-initiated backward navigation to unrelated completed steps
+    if (
+      evt.type === 'step_nav' &&
+      evt.meta?.isUserInitiated !== false &&
+      typeof evt.stepIndex === 'number' &&
+      evt.stepIndex < affectedStepIndex &&
+      (typeof evt.meta?.fromStepIndex !== 'number' || evt.meta.fromStepIndex >= affectedStepIndex)
+    ) {
+      unnecessaryInteractions += 1;
+    }
+  }
+
+  return {
+    postInterruptionConstraintErrors,
+    unnecessaryInteractions
   };
 }

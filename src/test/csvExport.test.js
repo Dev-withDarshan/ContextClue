@@ -20,8 +20,10 @@ describe('RFC 4180 CSV export & formula-injection protection', () => {
         sessionId: 'sess_1',
         participantId: 'P01',
         sessionType: 'formal',
-        protocolVersion: '1.0',
+        protocolVersion: '1.1',
         counterbalanceOrder: 1,
+        trialNumber: 1,
+        consentGiven: true,
         mode: 'A',
         scenarioId: 'S1',
         status: 'completed',
@@ -38,7 +40,7 @@ describe('RFC 4180 CSV export & formula-injection protection', () => {
       }
     ]);
     expect(csv).toContain('sessionId,participantId,sessionType');
-    expect(csv).toContain("P01,formal,1.0,1,A,S1,completed");
+    expect(csv).toContain('P01,formal,1.1,1,1,true,A,S1,completed');
     expect(csv).toContain("' =malicious");
   });
 });

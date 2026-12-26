@@ -49,12 +49,17 @@ export function ContextRecoveryPanel({
             </p>
           ) : null}
           <ul className="recovery-steps-list" aria-label="Step summary">
-            {capsule.completedSteps.map((step) => (
+            {(capsule.completedSteps || []).map((step) => (
               <li key={step.id} className="recovery-step-done">
                 Step {step.index + 1}: {step.label} (completed)
               </li>
             ))}
-            {capsule.pendingSteps.map((step) => (
+            {(capsule.invalidSteps || []).map((step) => (
+              <li key={step.id} className="recovery-step-invalid">
+                Step {step.index + 1}: {step.label} (needs attention)
+              </li>
+            ))}
+            {(capsule.pendingSteps || []).map((step) => (
               <li key={step.id} className="recovery-step-pending">
                 Step {step.index + 1}: {step.label} (pending)
               </li>

@@ -1,6 +1,6 @@
 /**
- * Interaction event factory interface (prepared for Milestone 4/5 telemetry).
- * Clearly separates genuine, valid, changed, user-initiated task-progress actions
+ * Interaction event factory interface.
+ * Distinguishes objectively verified task-progress actions (IA-015 / IA-022)
  * from raw input edits, focus changes, automatic focus jumps, and recovery navigation.
  */
 
@@ -30,6 +30,8 @@ export const EVENT_TYPES = {
   DRAFT_DISCARDED: 'draft_discarded'
 };
 
+export const VALID_EVENT_TYPE_SET = new Set(Object.values(EVENT_TYPES));
+
 const CATEGORY_BY_TYPE = {
   [EVENT_TYPES.FIELD_FOCUS]: EVENT_CATEGORIES.FOCUS,
   [EVENT_TYPES.FIELD_CHANGE]: EVENT_CATEGORIES.TASK_PROGRESS,
@@ -47,9 +49,6 @@ const CATEGORY_BY_TYPE = {
   [EVENT_TYPES.DRAFT_DISCARDED]: EVENT_CATEGORIES.SYSTEM
 };
 
-/**
- * Monotonic clock helper (falls back cleanly if performance.now is unavailable).
- */
 export function getMonotonicMs() {
   if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
     return performance.now();
@@ -59,8 +58,6 @@ export function getMonotonicMs() {
 
 /**
  * Returns true ONLY for objectively verified, valid, changed, user-initiated task progress.
- * Invalid values, unchanged values, focus events, automatic focus jumps, and recovery nav
- * return false.
  */
 export function isTaskProgressEvent(event) {
   if (!event || event.category !== EVENT_CATEGORIES.TASK_PROGRESS) {
@@ -77,6 +74,19 @@ export function isTaskProgressEvent(event) {
   );
 }
 
+/**
+ * IA-022: Equivalent resumption-lag stop condition for both Mode A and Mode B.
+ * Requires a valid, changed, user-initiated COMMITTED action on an impacted or required
+ * pending field (ignores raw keystroke typing, optional notes, focus jumps, recovery nav).
+ */
+export function isResumptionStopEvent(event, { impactedFieldIds = ['unitCost'], requiredFieldIds = [] } = {}) {
+  if (!isTaskProgressEvent(event)) return false;
+  if (event.type === EVENT_TYPES.SUBMIT_SUCCESS) return true;
+  if (event.type !== EVENT_TYPES.FIELD_COMMIT) return false;
+  const relevant = new Set([...impactedFieldIds, ...requiredFieldIds]);
+  return Boolean(event.fieldId && relevant.has(event.fieldId));
+}
+
 let eventSeq = 0;
 
 export function createInteractionEvent(type, payload = {}) {
@@ -84,7 +94,10 @@ export function createInteractionEvent(type, payload = {}) {
   const meta = {
     isValid: Boolean(payload.isValid),
     didChange: Boolean(payload.didChange),
-    isUserInitiated: payload.isUserInitiated !== false
+    isUserInitiated: payload.isUserInitiated !== false,
+    constraintError: Boolean(payload.constraintError),
+    constraintKey: typeof payload.constraintKey === 'string' ? payload.constraintKey : null,
+    fromStepIndex: typeof payload.fromStepIndex === 'number' ? payload.fromStepIndex : null
   };
   return {
     eventId: `evt_${Date.now()}_${eventSeq}`,

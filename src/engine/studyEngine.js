@@ -1,10 +1,13 @@
 /**
- * Formal study session management, four-order counterbalancing, duplicate prevention,
- * paired participant matching, and conservative descriptive statistics.
- * Never converts missing values into 0 and keeps demo/pilot records strictly separated.
+ * Formal study session management, enforced four-order counterbalancing (IA-016),
+ * strict schema/score/event validation (IA-020), and identical matched-subset paired stats (IA-021).
  */
 
-export const PROTOCOL_VERSION = '1.0';
+import { VALID_EVENT_TYPE_SET } from './events.js';
+import { computeRawTlxScore, computeSusScore } from './scoring.js';
+
+export const PROTOCOL_VERSION = '1.1';
+export const RECORD_SCHEMA_VERSION = 1;
 
 export const SESSION_TYPES = {
   DEMO: 'demo',
@@ -12,37 +15,44 @@ export const SESSION_TYPES = {
   FORMAL: 'formal'
 };
 
+export const SESSION_STATUSES = {
+  COMPLETED: 'completed',
+  INCOMPLETE: 'incomplete',
+  ABANDONED: 'abandoned',
+  INVALIDATED: 'invalidated'
+};
+
 export const COUNTERBALANCE_ORDERS = [
   {
     order: 1,
     label: 'Order 1',
     trials: [
-      { mode: 'A', scenarioId: 'S1' },
-      { mode: 'B', scenarioId: 'S2' }
+      { trialNumber: 1, mode: 'A', scenarioId: 'S1' },
+      { trialNumber: 2, mode: 'B', scenarioId: 'S2' }
     ]
   },
   {
     order: 2,
     label: 'Order 2',
     trials: [
-      { mode: 'B', scenarioId: 'S1' },
-      { mode: 'A', scenarioId: 'S2' }
+      { trialNumber: 1, mode: 'B', scenarioId: 'S1' },
+      { trialNumber: 2, mode: 'A', scenarioId: 'S2' }
     ]
   },
   {
     order: 3,
     label: 'Order 3',
     trials: [
-      { mode: 'A', scenarioId: 'S2' },
-      { mode: 'B', scenarioId: 'S1' }
+      { trialNumber: 1, mode: 'A', scenarioId: 'S2' },
+      { trialNumber: 2, mode: 'B', scenarioId: 'S1' }
     ]
   },
   {
     order: 4,
     label: 'Order 4',
     trials: [
-      { mode: 'B', scenarioId: 'S2' },
-      { mode: 'A', scenarioId: 'S1' }
+      { trialNumber: 1, mode: 'B', scenarioId: 'S2' },
+      { trialNumber: 2, mode: 'A', scenarioId: 'S1' }
     ]
   }
 ];
@@ -56,9 +66,6 @@ export function isValidParticipantId(raw) {
   return /^[A-Z0-9_-]{2,16}$/.test(id);
 }
 
-/**
- * Deterministic 4-order counterbalancing suggestion from participant sequence (e.g., P01 -> Order 1, P04 -> Order 4).
- */
 export function getOrderForParticipant(participantId) {
   const norm = normalizeParticipantId(participantId);
   const digits = /(\d+)$/.exec(norm);
@@ -71,6 +78,40 @@ export function getOrderForParticipant(participantId) {
   return COUNTERBALANCE_ORDERS[0];
 }
 
+/**
+ * IA-016: Determines the exact next required trial for Pilot/Formal participants
+ * following the four-order counterbalancing table. Retrying an abandoned or
+ * invalidated trial is permitted cleanly; completed/incomplete trials are locked.
+ */
+export function getNextRequiredTrial(sessions, participantId, sessionType) {
+  const pid = normalizeParticipantId(participantId);
+  const orderDef = getOrderForParticipant(pid);
+
+  if (sessionType === SESSION_TYPES.DEMO) {
+    return { orderDef, nextTrial: orderDef.trials[0], allComplete: false };
+  }
+
+  const activeOrDone = (sessions || []).filter(
+    (s) =>
+      s.sessionType === sessionType &&
+      normalizeParticipantId(s.participantId) === pid &&
+      (s.protocolVersion === undefined || s.protocolVersion === PROTOCOL_VERSION) &&
+      (s.status === SESSION_STATUSES.COMPLETED || s.status === SESSION_STATUSES.INCOMPLETE) &&
+      !s.timingInvalidated
+  );
+
+  for (const slot of orderDef.trials) {
+    const alreadyRecorded = activeOrDone.some(
+      (s) => s.mode === slot.mode && s.scenarioId === slot.scenarioId
+    );
+    if (!alreadyRecorded) {
+      return { orderDef, nextTrial: slot, allComplete: false };
+    }
+  }
+
+  return { orderDef, nextTrial: null, allComplete: true };
+}
+
 export function hasDuplicateTrial(sessions, { participantId, sessionType, mode, scenarioId }) {
   const pid = normalizeParticipantId(participantId);
   return (sessions || []).some(
@@ -79,7 +120,8 @@ export function hasDuplicateTrial(sessions, { participantId, sessionType, mode, 
       normalizeParticipantId(s.participantId) === pid &&
       s.mode === mode &&
       s.scenarioId === scenarioId &&
-      s.status !== 'abandoned'
+      s.status !== SESSION_STATUSES.ABANDONED &&
+      s.status !== SESSION_STATUSES.INVALIDATED
   );
 }
 
@@ -87,15 +129,38 @@ export function isEligibleFormalTrial(record) {
   return (
     record &&
     record.sessionType === SESSION_TYPES.FORMAL &&
-    record.status === 'completed' &&
+    record.protocolVersion === PROTOCOL_VERSION &&
+    record.status === SESSION_STATUSES.COMPLETED &&
     !record.timingInvalidated &&
-    !record.exclusionReason
+    !record.exclusionReason &&
+    record.questionnaire?.status === 'completed'
   );
 }
 
+function isValidIso(val) {
+  return typeof val === 'string' && val.trim().length > 0 && !Number.isNaN(Date.parse(val));
+}
+
+function isNonNegativeIntOrNull(val) {
+  return val === null || val === undefined || (typeof val === 'number' && Number.isInteger(val) && val >= 0);
+}
+
+function isNonNegativeNumOrNull(val) {
+  return val === null || val === undefined || (typeof val === 'number' && Number.isFinite(val) && val >= 0);
+}
+
+/**
+ * IA-020: Comprehensive schema, protocol, timing, event, and recomputed questionnaire validation.
+ */
 export function validateSessionRecord(record) {
   if (!record || typeof record !== 'object' || Array.isArray(record)) {
     return { valid: false, reason: 'invalid_shape' };
+  }
+  if (record.schemaVersion !== undefined && record.schemaVersion !== RECORD_SCHEMA_VERSION) {
+    return { valid: false, reason: 'unsupported_schema_version' };
+  }
+  if (record.protocolVersion !== PROTOCOL_VERSION) {
+    return { valid: false, reason: 'unsupported_protocol_version' };
   }
   if (typeof record.sessionId !== 'string' || record.sessionId.trim().length === 0) {
     return { valid: false, reason: 'missing_session_id' };
@@ -106,18 +171,105 @@ export function validateSessionRecord(record) {
   if (!Object.values(SESSION_TYPES).includes(record.sessionType)) {
     return { valid: false, reason: 'invalid_session_type' };
   }
+  if (!Object.values(SESSION_STATUSES).includes(record.status)) {
+    return { valid: false, reason: 'invalid_status' };
+  }
   if (record.mode !== 'A' && record.mode !== 'B') {
     return { valid: false, reason: 'invalid_mode' };
   }
   if (record.scenarioId !== 'S1' && record.scenarioId !== 'S2') {
     return { valid: false, reason: 'invalid_scenario' };
   }
+  if (
+    record.sessionType !== SESSION_TYPES.DEMO &&
+    (record.consentGiven === false || record.consentGiven === undefined) &&
+    record.status === SESSION_STATUSES.COMPLETED
+  ) {
+    return { valid: false, reason: 'missing_consent' };
+  }
+  if (
+    record.counterbalanceOrder !== null &&
+    record.counterbalanceOrder !== undefined &&
+    (!Number.isInteger(record.counterbalanceOrder) ||
+      record.counterbalanceOrder < 1 ||
+      record.counterbalanceOrder > 4)
+  ) {
+    return { valid: false, reason: 'invalid_counterbalance_order' };
+  }
+
+  // Chronological timestamp checks when provided
+  for (const tsKey of ['startedAt', 'interruptedAt', 'resumedAt', 'completedAt']) {
+    if (record[tsKey] !== null && record[tsKey] !== undefined && !isValidIso(record[tsKey])) {
+      return { valid: false, reason: 'invalid_timestamp' };
+    }
+  }
+  if (record.startedAt && record.completedAt && Date.parse(record.completedAt) < Date.parse(record.startedAt)) {
+    return { valid: false, reason: 'non_chronological_timestamps' };
+  }
+  if (record.interruptedAt && record.resumedAt && Date.parse(record.resumedAt) < Date.parse(record.interruptedAt)) {
+    return { valid: false, reason: 'non_chronological_timestamps' };
+  }
+
+  // Timing values & integer counters
   const t = record.telemetry || {};
-  for (const key of ['resumptionLagMs', 'activeTaskTimeMs', 'interruptionDurationMs', 'recoveryNavTimeMs']) {
-    if (t[key] !== null && t[key] !== undefined && (typeof t[key] !== 'number' || !Number.isFinite(t[key]) || t[key] < 0)) {
+  for (const key of [
+    'totalElapsedMs',
+    'resumptionLagMs',
+    'activeTaskTimeMs',
+    'interruptionDurationMs',
+    'recoveryNavTimeMs',
+    'constraintCorrectionTimeMs'
+  ]) {
+    if (!isNonNegativeNumOrNull(t[key])) {
       return { valid: false, reason: 'invalid_timing' };
     }
   }
+  for (const key of ['validationErrors', 'postInterruptionConstraintErrors', 'unnecessaryInteractions']) {
+    if (!isNonNegativeIntOrNull(t[key])) {
+      return { valid: false, reason: 'invalid_counter' };
+    }
+  }
+
+  // Event log validation & uniqueness
+  if (record.events !== undefined) {
+    if (!Array.isArray(record.events)) {
+      return { valid: false, reason: 'invalid_events' };
+    }
+    const seenIds = new Set();
+    for (const evt of record.events) {
+      if (!evt || typeof evt !== 'object' || typeof evt.eventId !== 'string' || !evt.eventId) {
+        return { valid: false, reason: 'invalid_event' };
+      }
+      if (!VALID_EVENT_TYPE_SET.has(evt.type)) {
+        return { valid: false, reason: 'invalid_event_type' };
+      }
+      if (seenIds.has(evt.eventId)) {
+        return { valid: false, reason: 'duplicate_event_id' };
+      }
+      seenIds.add(evt.eventId);
+    }
+  }
+
+  // Questionnaire recomputation check (prevents tampered/out-of-range SUS or Raw TLX)
+  if (record.questionnaire?.sus) {
+    const sus = record.questionnaire.sus;
+    if (sus.totalScore !== null && sus.totalScore !== undefined) {
+      const recomputed = computeSusScore(sus.responses);
+      if (!recomputed.valid || recomputed.totalScore !== sus.totalScore) {
+        return { valid: false, reason: 'invalid_sus_score' };
+      }
+    }
+  }
+  if (record.questionnaire?.rawTlx) {
+    const tlx = record.questionnaire.rawTlx;
+    if (tlx.meanScore !== null && tlx.meanScore !== undefined) {
+      const recomputed = computeRawTlxScore(tlx.dimensions);
+      if (!recomputed.valid || recomputed.meanScore !== tlx.meanScore) {
+        return { valid: false, reason: 'invalid_tlx_score' };
+      }
+    }
+  }
+
   return { valid: true, reason: 'ok' };
 }
 
@@ -139,16 +291,30 @@ export function computeDescriptiveStats(values) {
   };
 }
 
+/**
+ * IA-021: Paired comparison uses the IDENTICAL matched subset of valid paired
+ * participants with finite numeric values in BOTH modes for every metric.
+ */
 export function buildEvaluationSummary(sessions, sessionTypeFilter = SESSION_TYPES.FORMAL) {
-  const scoped = (sessions || []).filter((s) => s.sessionType === sessionTypeFilter);
+  const scoped = (sessions || []).filter(
+    (s) => s.sessionType === sessionTypeFilter && s.protocolVersion === PROTOCOL_VERSION
+  );
   const excluded = scoped.filter(
-    (s) => s.status !== 'completed' || s.timingInvalidated || Boolean(s.exclusionReason)
+    (s) =>
+      s.status !== SESSION_STATUSES.COMPLETED ||
+      s.timingInvalidated ||
+      Boolean(s.exclusionReason) ||
+      s.questionnaire?.status !== 'completed'
   );
   const eligible = scoped.filter(
-    (s) => s.status === 'completed' && !s.timingInvalidated && !s.exclusionReason
+    (s) =>
+      s.status === SESSION_STATUSES.COMPLETED &&
+      !s.timingInvalidated &&
+      !s.exclusionReason &&
+      s.questionnaire?.status === 'completed'
   );
 
-  // Pair participants who completed BOTH eligible Mode A and Mode B
+  // Build valid Mode A + Mode B pairs with DIFFERENT scenarios (reject same-scenario pairs)
   const byParticipant = new Map();
   for (const s of eligible) {
     const pid = normalizeParticipantId(s.participantId);
@@ -159,24 +325,30 @@ export function buildEvaluationSummary(sessions, sessionTypeFilter = SESSION_TYP
 
   const pairs = [];
   let incompletePairs = 0;
+  let invalidPairs = 0;
   for (const [participantId, slot] of byParticipant.entries()) {
     if (slot.A && slot.B) {
-      pairs.push({ participantId, modeA: slot.A, modeB: slot.B });
+      if (slot.A.scenarioId === slot.B.scenarioId) {
+        invalidPairs += 1;
+      } else {
+        pairs.push({ participantId, modeA: slot.A, modeB: slot.B });
+      }
     } else {
       incompletePairs += 1;
     }
   }
 
+  // Strictly matched subset per metric
   const metricStats = (getter) => {
-    const aVals = pairs.map((p) => getter(p.modeA));
-    const bVals = pairs.map((p) => getter(p.modeB));
-    const diffVals = pairs
-      .map((p) => {
-        const a = getter(p.modeA);
-        const b = getter(p.modeB);
-        return typeof a === 'number' && typeof b === 'number' ? b - a : null;
-      })
-      .filter((d) => d !== null);
+    const matched = pairs
+      .map((p) => ({ a: getter(p.modeA), b: getter(p.modeB) }))
+      .filter(
+        ({ a, b }) =>
+          typeof a === 'number' && Number.isFinite(a) && typeof b === 'number' && Number.isFinite(b)
+      );
+    const aVals = matched.map((m) => m.a);
+    const bVals = matched.map((m) => m.b);
+    const diffVals = matched.map((m) => m.b - m.a);
     return {
       modeA: computeDescriptiveStats(aVals),
       modeB: computeDescriptiveStats(bVals),
@@ -186,18 +358,23 @@ export function buildEvaluationSummary(sessions, sessionTypeFilter = SESSION_TYP
 
   return {
     sessionType: sessionTypeFilter,
+    protocolVersion: PROTOCOL_VERSION,
     totalRecords: scoped.length,
     eligibleCount: eligible.length,
     excludedCount: excluded.length,
     pairedParticipants: pairs.length,
     incompletePairs,
+    invalidPairs,
     pairs,
     excluded,
     metrics: {
       resumptionLagMs: metricStats((s) => s.telemetry?.resumptionLagMs),
       activeTaskTimeMs: metricStats((s) => s.telemetry?.activeTaskTimeMs),
+      totalElapsedMs: metricStats((s) => s.telemetry?.totalElapsedMs),
+      constraintCorrectionTimeMs: metricStats((s) => s.telemetry?.constraintCorrectionTimeMs),
       validationErrors: metricStats((s) => s.telemetry?.validationErrors),
       postInterruptionConstraintErrors: metricStats((s) => s.telemetry?.postInterruptionConstraintErrors),
+      unnecessaryInteractions: metricStats((s) => s.telemetry?.unnecessaryInteractions),
       susScore: metricStats((s) => s.questionnaire?.sus?.totalScore),
       rawTlxScore: metricStats((s) => s.questionnaire?.rawTlx?.meanScore)
     }

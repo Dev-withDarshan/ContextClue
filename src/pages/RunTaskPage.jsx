@@ -1,14 +1,20 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { SCENARIO_LIST, SCENARIOS } from '../data/scenarios.js';
 import { TaskWorkspace } from '../components/task/TaskWorkspace.jsx';
 import { TrialRunner } from '../components/trial/TrialRunner.jsx';
 import { loadActiveScenarioId, saveActiveScenarioId } from '../state/storage.js';
 
-export function RunTaskPage() {
-  const [surface, setSurface] = useState('practice'); // 'practice' | 'trial'
+export function RunTaskPage({ initialDemoMode = null, onClearDemo = null }) {
+  const [surface, setSurface] = useState(initialDemoMode ? 'trial' : 'practice');
   const [selectedId, setSelectedId] = useState(loadActiveScenarioId);
   const memoryDraftsRef = useRef({});
   const scenario = SCENARIOS[selectedId] || SCENARIOS.S1;
+
+  useEffect(() => {
+    if (initialDemoMode) {
+      setSurface('trial');
+    }
+  }, [initialDemoMode]);
 
   const handleSelectScenario = (nextId) => {
     setSelectedId(nextId);
@@ -23,6 +29,13 @@ export function RunTaskPage() {
     }
   }, []);
 
+  const handleSurfaceChange = (nextSurface) => {
+    setSurface(nextSurface);
+    if (nextSurface === 'practice' && typeof onClearDemo === 'function') {
+      onClearDemo();
+    }
+  };
+
   return (
     <div className="stack-lg">
       <section className="page-header stack-md">
@@ -34,7 +47,7 @@ export function RunTaskPage() {
             </h1>
             <p className="page-lead">
               {surface === 'trial'
-                ? 'Run a controlled Mode A or Mode B session using the shared four-step request workspace.'
+                ? 'Run a controlled session using the shared four-step request workspace.'
                 : scenario.contextSummary}
             </p>
           </div>
@@ -44,7 +57,7 @@ export function RunTaskPage() {
               type="button"
               className={`segment-btn ${surface === 'practice' ? 'segment-btn-active' : ''}`.trim()}
               aria-pressed={surface === 'practice'}
-              onClick={() => setSurface('practice')}
+              onClick={() => handleSurfaceChange('practice')}
             >
               Practice Form
             </button>
@@ -52,7 +65,7 @@ export function RunTaskPage() {
               type="button"
               className={`segment-btn ${surface === 'trial' ? 'segment-btn-active' : ''}`.trim()}
               aria-pressed={surface === 'trial'}
-              onClick={() => setSurface('trial')}
+              onClick={() => handleSurfaceChange('trial')}
             >
               Guided Session
             </button>
@@ -80,7 +93,7 @@ export function RunTaskPage() {
       </section>
 
       {surface === 'trial' ? (
-        <TrialRunner />
+        <TrialRunner initialDemoMode={initialDemoMode} onClearDemo={onClearDemo} />
       ) : (
         <TaskWorkspace
           key={scenario.id}

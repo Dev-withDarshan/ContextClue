@@ -13,8 +13,10 @@ function makeSession(overrides = {}) {
     sessionId: `s_${Math.random()}`,
     participantId: 'P01',
     sessionType: SESSION_TYPES.FORMAL,
-    protocolVersion: '1.0',
+    protocolVersion: '1.1',
     counterbalanceOrder: 1,
+    trialNumber: 1,
+    consentGiven: true,
     mode: 'A',
     scenarioId: 'S1',
     status: 'completed',
@@ -29,7 +31,7 @@ function makeSession(overrides = {}) {
     },
     questionnaire: {
       status: 'completed',
-      sus: { totalScore: 65, responses: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3] },
+      sus: { totalScore: 50, responses: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3] },
       rawTlx: { meanScore: 45, dimensions: { mental: 45, physical: 45, temporal: 45, performance: 45, effort: 45, frustration: 45 } }
     },
     ...overrides

@@ -407,12 +407,17 @@ export function TaskWorkspace({
   };
 
   const goToStep = (targetIndex) => {
+    const fromStep = draft.stepIndex;
     setDraft((prev) => ({
       ...prev,
       stepIndex: targetIndex
     }));
     setVisitedMaxStep((prev) => Math.max(prev, targetIndex));
-    emitEvent(EVENT_TYPES.STEP_NAV, { stepIndex: targetIndex });
+    emitEvent(EVENT_TYPES.STEP_NAV, {
+      stepIndex: targetIndex,
+      fromStepIndex: fromStep,
+      isUserInitiated: true
+    });
     focusStepHeading();
   };
 
@@ -420,7 +425,18 @@ export function TaskWorkspace({
     const check = validateStep(currentStep, draft.values, env);
     if (!check.valid) {
       setErrors((prev) => ({ ...prev, ...check.errors }));
-      emitEvent(EVENT_TYPES.VALIDATION_ERROR, { stepIndex: draft.stepIndex });
+      const constraintField = currentStep.fields.find(
+        (f) => check.errors[f.id] && (f.constraintKey || f.type === 'date')
+      );
+      emitEvent(EVENT_TYPES.VALIDATION_ERROR, {
+        stepIndex: draft.stepIndex,
+        fieldId: constraintField?.id || null,
+        constraintError: Boolean(constraintField),
+        constraintKey: constraintField?.constraintKey || (constraintField?.type === 'date' ? 'deadline' : null),
+        isValid: false,
+        didChange: false,
+        isUserInitiated: true
+      });
       const firstErrorField = currentStep.fields.find((f) => check.errors[f.id]);
       if (firstErrorField) {
         document.getElementById(`field-${firstErrorField.id}`)?.focus();
@@ -444,7 +460,22 @@ export function TaskWorkspace({
     const fullCheck = validateAllSteps(scenario, draft.values, env);
     if (!fullCheck.valid) {
       setErrors(fullCheck.errors);
-      emitEvent(EVENT_TYPES.VALIDATION_ERROR, { stepIndex: draft.stepIndex });
+      const constraintKey = fullCheck.errors.unitCost
+        ? 'unitCap'
+        : fullCheck.errors.totalEstimate
+          ? 'totalCap'
+          : fullCheck.errors.targetDate
+            ? 'deadline'
+            : null;
+      emitEvent(EVENT_TYPES.VALIDATION_ERROR, {
+        stepIndex: draft.stepIndex,
+        fieldId: fullCheck.errors.unitCost ? 'unitCost' : null,
+        constraintError: Boolean(constraintKey),
+        constraintKey,
+        isValid: false,
+        didChange: false,
+        isUserInitiated: true
+      });
       if (fullCheck.firstInvalidStepIndex !== draft.stepIndex) {
         goToStep(fullCheck.firstInvalidStepIndex);
       }
