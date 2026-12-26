@@ -9,6 +9,7 @@
 - [03_MILESTONE_2_FOUNDATION_AUDIT.md](./audits/03_MILESTONE_2_FOUNDATION_AUDIT.md) — Milestone 2 React/Vite foundation, design system, app shell, dependency inventory, smoke tests, `npm audit`, and open findings (2026-12-26).
 - [04_MILESTONE_3_TASK_WORKSPACE_AUDIT.md](./audits/04_MILESTONE_3_TASK_WORKSPACE_AUDIT.md) — Milestone 3 dual task scenarios, shared form engine, schema-validated draft persistence, `IA-001`–`IA-015` remediation, and scenario parity matrix (2026-12-26).
 - [05_MILESTONE_4_CONTEXT_RECOVERY_AUDIT.md](./audits/05_MILESTONE_4_CONTEXT_RECOVERY_AUDIT.md) — Milestone 4 Interruption Simulator, immutable Context Capsule, Change-Awareness Engine, 3-zone Mode B Recovery Panel, monotonic timing, and `29/29` test evidence (2026-12-26).
+- [06_MILESTONE_5_EVALUATION_LAB_AUDIT.md](./audits/06_MILESTONE_5_EVALUATION_LAB_AUDIT.md) — Milestone 5 Evaluation Lab, 4-order counterbalancing, SUS & Raw NASA-TLX questionnaires, Recharts comparisons, formula-safe CSV export, and `40/40` test evidence (2026-12-26).
 
 ## Open Findings Summary
 
@@ -38,6 +39,8 @@
 | IA-013 | Medium | Persistence / UX | **Resolved** | Preserved active draft when persistent deletion fails (no forced clear/reset) and allowed retry across scenario switches (`regressions.test.jsx` PASS). |
 | IA-014 | Medium | Persistence / State | **Resolved** | Tracked `dirty` unsaved state in memory so newer unsaved entries override stale persisted records across scenario switches (`regressions.test.jsx` PASS). |
 | IA-015 | Medium | Telemetry | **Resolved** | `isTaskProgressEvent` requires `isValid && didChange && isUserInitiated`, excluding invalid edits, unchanged blurs, focus changes, and recovery nav (`regressions.test.jsx` PASS). |
+| M5-001 | Informational | Performance | **Open (Informational)** | Minified JS bundle is `765.79 kB` after adding `recharts`; consider lazy-loading LabPage in M6. |
+| M5-002 | Medium | Telemetry | **Open (M6 Follow-up)** | `postInterruptionConstraintErrors` and `unnecessaryInteractions` initialize to `0` on save; derive directly from `events[]` in M6 before formal study. |
 
 ## Phase 6 Audit Scope (Pending Implementation)
 

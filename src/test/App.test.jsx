@@ -26,7 +26,7 @@ describe('ContextClue application shell & routing', () => {
 
     fireEvent.click(screen.getByRole('link', { name: 'Evaluation Lab' }));
     expect(screen.getByRole('heading', { name: 'Evaluation Lab' })).toBeInTheDocument();
-    expect(screen.getByText(/no evaluation sessions recorded yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/no formal sessions recorded yet/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: 'Methodology' }));
     expect(

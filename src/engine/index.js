@@ -22,6 +22,31 @@ export {
   safeDurationMs,
   computeTrialTimings
 } from './trialEngine.js';
+export {
+  SUS_ITEMS,
+  RAW_TLX_DIMENSIONS,
+  computeSusScore,
+  computeRawTlxScore
+} from './scoring.js';
+export {
+  CSV_COLUMNS,
+  sanitizeCsvCell,
+  serializeSessionsToCsv,
+  triggerCsvDownload
+} from './csvExport.js';
+export {
+  PROTOCOL_VERSION,
+  SESSION_TYPES,
+  COUNTERBALANCE_ORDERS,
+  normalizeParticipantId,
+  isValidParticipantId,
+  getOrderForParticipant,
+  hasDuplicateTrial,
+  isEligibleFormalTrial,
+  validateSessionRecord,
+  computeDescriptiveStats,
+  buildEvaluationSummary
+} from './studyEngine.js';
 
 export const ENGINE_STATUS = {
   validation: 'implemented-m3',
@@ -29,6 +54,7 @@ export const ENGINE_STATUS = {
   capsuleEngine: 'implemented-m4',
   changeEngine: 'implemented-m4',
   trialEngine: 'implemented-m4',
-  scoring: 'planned-m5',
-  csvExport: 'planned-m5'
+  scoring: 'implemented-m5',
+  csvExport: 'implemented-m5',
+  studyEngine: 'implemented-m5'
 };
