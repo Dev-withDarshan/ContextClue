@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project intends to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) once releases begin.
 
+## [1.1.0] - 2026-12-27 (Release Candidate on `feat/research-grade-v1.1`)
+
+Research-grade HCI enhancement advancing the experimental protocol from `1.1` to **`1.2`** while preserving non-destructive coexistence with legacy Protocol `1.1` records.
+
+### Added / Changed (`RG-01`–`RG-10`)
+
+- **RG-01 (Active Secondary Task):** Added matched 2-variant coordinator-message micro-task (`src/data/interruptions.js`: `V1` for Trial 1, `V2` for Trial 2) with 2 lookup items + `"Not sure"`, no embedded answer cues, required submission in Pilot/Formal (accuracy not required to return), and separate `secondaryTask` telemetry.
+- **RG-02 (Checkpoint Enforcement):** Added pre-interruption `checkpointGuard` in Pilot/Formal with neutral inline feedback directing to `USD 200` (zero policy leak) and blocking Next Step from racing past the interruption.
+- **RG-03 (Recovery UX Refinement):** Added collapsible `<details>` step summary, non-color-only `.field-recovery-anchor` label on jumped `unitCost`, and `Show Recovery Summary` reopen button in Mode B trial bar. Mode A `ConstraintsPanel` untouched.
+- **RG-04 (Telemetry):** Preserved primary metric definitions unchanged; added secondary-task accuracy and latency to validation, Lab summary table, CSV, and JSON exports.
+- **RG-05 (Accessibility Hardening):** Extracted `ExitSessionDialog.jsx` (`Tab`/`Shift+Tab` focus trap, `Escape`, scroll lock, focus restore, 3 choices, `role="alert"` errors). Kept `InterruptionOverlay` mounted with `paused={confirmEndOpen}` so cancelling exit preserves timer, responses, and variant.
+- **RG-06 / RG-07 / RG-08 (Protocol Isolation & Exports):** Bumped `PROTOCOL_VERSION` to `'1.2'`, retained `SUPPORTED_PROTOCOL_VERSIONS = Set(['1.1', '1.2'])`, isolated counterbalancing/duplicates/Lab/exports by `protocolVersion`, defaulted exports to active filter + protocol version, and added separate `Backup All CSV` and `Export Legacy v1.1 Backup` buttons.
+- **RG-09 (Package & CI Hygiene):** Bumped `package.json` and `package-lock.json` to `1.1.0`; updated `.github/workflows/deploy-pages.yml` to `node-version: '24'` with runtime version logging.
+- **RG-10 (Academic Docs):** Added `docs/RESEARCH_ENHANCEMENT_AUDIT.md`, `docs/PROTOCOL_CHANGELOG.md`, `docs/EXPERIMENTAL_VALIDITY.md`, and updated `TEST_REPORT.md`, `AUDIT_REPORT.md`, `PROGRESS.md`, and `VIVA_GUIDE.md`.
+
 ## [1.0.0] - 2026-12-26
 
 Final approved release merged to `main` from `feat/milestone-8-release-preparation` (`349a539`).

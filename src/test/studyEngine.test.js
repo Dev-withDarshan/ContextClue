@@ -4,6 +4,7 @@ import {
   computeDescriptiveStats,
   getOrderForParticipant,
   hasDuplicateTrial,
+  PROTOCOL_VERSION,
   SESSION_TYPES,
   validateSessionRecord
 } from '../engine/studyEngine.js';
@@ -13,7 +14,7 @@ function makeSession(overrides = {}) {
     sessionId: `s_${Math.random()}`,
     participantId: 'P01',
     sessionType: SESSION_TYPES.FORMAL,
-    protocolVersion: '1.1',
+    protocolVersion: PROTOCOL_VERSION,
     counterbalanceOrder: 1,
     trialNumber: 1,
     consentGiven: true,

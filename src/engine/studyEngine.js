@@ -6,7 +6,9 @@
 import { VALID_EVENT_TYPE_SET } from './events.js';
 import { computeRawTlxScore, computeSusScore } from './scoring.js';
 
-export const PROTOCOL_VERSION = '1.1';
+export const PROTOCOL_VERSION = '1.2';
+export const LEGACY_PROTOCOL_VERSION = '1.1';
+export const SUPPORTED_PROTOCOL_VERSIONS = new Set([LEGACY_PROTOCOL_VERSION, PROTOCOL_VERSION]);
 export const RECORD_SCHEMA_VERSION = 1;
 
 export const SESSION_TYPES = {
@@ -83,7 +85,12 @@ export function getOrderForParticipant(participantId) {
  * following the four-order counterbalancing table. Retrying an abandoned or
  * invalidated trial is permitted cleanly; completed/incomplete trials are locked.
  */
-export function getNextRequiredTrial(sessions, participantId, sessionType) {
+export function getNextRequiredTrial(
+  sessions,
+  participantId,
+  sessionType,
+  protocolVersion = PROTOCOL_VERSION
+) {
   const pid = normalizeParticipantId(participantId);
   const orderDef = getOrderForParticipant(pid);
 
@@ -91,11 +98,12 @@ export function getNextRequiredTrial(sessions, participantId, sessionType) {
     return { orderDef, nextTrial: orderDef.trials[0], allComplete: false };
   }
 
+  // Strict protocol isolation: legacy 1.1 sessions never block or satisfy protocol 1.2 slots
   const activeOrDone = (sessions || []).filter(
     (s) =>
       s.sessionType === sessionType &&
       normalizeParticipantId(s.participantId) === pid &&
-      (s.protocolVersion === undefined || s.protocolVersion === PROTOCOL_VERSION) &&
+      s.protocolVersion === protocolVersion &&
       (s.status === SESSION_STATUSES.COMPLETED || s.status === SESSION_STATUSES.INCOMPLETE) &&
       !s.timingInvalidated
   );
@@ -112,11 +120,15 @@ export function getNextRequiredTrial(sessions, participantId, sessionType) {
   return { orderDef, nextTrial: null, allComplete: true };
 }
 
-export function hasDuplicateTrial(sessions, { participantId, sessionType, mode, scenarioId }) {
+export function hasDuplicateTrial(
+  sessions,
+  { participantId, sessionType, mode, scenarioId, protocolVersion = PROTOCOL_VERSION }
+) {
   const pid = normalizeParticipantId(participantId);
   return (sessions || []).some(
     (s) =>
       s.sessionType === sessionType &&
+      s.protocolVersion === protocolVersion &&
       normalizeParticipantId(s.participantId) === pid &&
       s.mode === mode &&
       s.scenarioId === scenarioId &&
@@ -125,11 +137,11 @@ export function hasDuplicateTrial(sessions, { participantId, sessionType, mode, 
   );
 }
 
-export function isEligibleFormalTrial(record) {
+export function isEligibleFormalTrial(record, protocolVersion = PROTOCOL_VERSION) {
   return (
     record &&
     record.sessionType === SESSION_TYPES.FORMAL &&
-    record.protocolVersion === PROTOCOL_VERSION &&
+    record.protocolVersion === protocolVersion &&
     record.status === SESSION_STATUSES.COMPLETED &&
     !record.timingInvalidated &&
     !record.exclusionReason &&
@@ -159,7 +171,7 @@ export function validateSessionRecord(record) {
   if (record.schemaVersion !== undefined && record.schemaVersion !== RECORD_SCHEMA_VERSION) {
     return { valid: false, reason: 'unsupported_schema_version' };
   }
-  if (record.protocolVersion !== PROTOCOL_VERSION) {
+  if (!SUPPORTED_PROTOCOL_VERSIONS.has(record.protocolVersion)) {
     return { valid: false, reason: 'unsupported_protocol_version' };
   }
   if (typeof record.sessionId !== 'string' || record.sessionId.trim().length === 0) {
@@ -308,6 +320,38 @@ export function validateSessionRecord(record) {
     }
   }
 
+  // Protocol 1.2 optional secondaryTask validation (never invalidates genuine legacy 1.1 records)
+  if (record.secondaryTask !== undefined && record.secondaryTask !== null) {
+    const st = record.secondaryTask;
+    if (typeof st !== 'object' || Array.isArray(st)) {
+      return { valid: false, reason: 'invalid_secondary_task' };
+    }
+    if (st.variantId !== 'V1' && st.variantId !== 'V2') {
+      return { valid: false, reason: 'invalid_secondary_task' };
+    }
+    if (typeof st.attempted !== 'boolean') {
+      return { valid: false, reason: 'invalid_secondary_task' };
+    }
+    for (const key of ['itemsPresented', 'itemsAttempted', 'itemsCorrect']) {
+      if (typeof st[key] !== 'number' || !Number.isInteger(st[key]) || st[key] < 0) {
+        return { valid: false, reason: 'invalid_secondary_task' };
+      }
+    }
+    if (st.itemsAttempted > st.itemsPresented || st.itemsCorrect > st.itemsAttempted) {
+      return { valid: false, reason: 'invalid_secondary_task' };
+    }
+    if (
+      st.accuracy !== null &&
+      st.accuracy !== undefined &&
+      (typeof st.accuracy !== 'number' || !Number.isFinite(st.accuracy) || st.accuracy < 0 || st.accuracy > 1)
+    ) {
+      return { valid: false, reason: 'invalid_secondary_task' };
+    }
+    if (!isNonNegativeNumOrNull(st.responseTimeMs)) {
+      return { valid: false, reason: 'invalid_secondary_task' };
+    }
+  }
+
   return { valid: true, reason: 'ok' };
 }
 
@@ -333,9 +377,13 @@ export function computeDescriptiveStats(values) {
  * IA-021: Paired comparison uses the IDENTICAL matched subset of valid paired
  * participants with finite numeric values in BOTH modes for every metric.
  */
-export function buildEvaluationSummary(sessions, sessionTypeFilter = SESSION_TYPES.FORMAL) {
+export function buildEvaluationSummary(
+  sessions,
+  sessionTypeFilter = SESSION_TYPES.FORMAL,
+  protocolVersion = PROTOCOL_VERSION
+) {
   const scoped = (sessions || []).filter(
-    (s) => s.sessionType === sessionTypeFilter && s.protocolVersion === PROTOCOL_VERSION
+    (s) => s.sessionType === sessionTypeFilter && s.protocolVersion === protocolVersion
   );
   const excluded = scoped.filter(
     (s) =>
@@ -401,7 +449,7 @@ export function buildEvaluationSummary(sessions, sessionTypeFilter = SESSION_TYP
 
   return {
     sessionType: sessionTypeFilter,
-    protocolVersion: PROTOCOL_VERSION,
+    protocolVersion,
     totalRecords: scoped.length,
     eligibleCount: eligible.length,
     excludedCount: excluded.length,
@@ -418,6 +466,8 @@ export function buildEvaluationSummary(sessions, sessionTypeFilter = SESSION_TYP
       validationErrors: metricStats((s) => s.telemetry?.validationErrors),
       postInterruptionConstraintErrors: metricStats((s) => s.telemetry?.postInterruptionConstraintErrors),
       unnecessaryInteractions: metricStats((s) => s.telemetry?.unnecessaryInteractions),
+      secondaryTaskAccuracy: metricStats((s) => s.secondaryTask?.accuracy),
+      secondaryTaskResponseTimeMs: metricStats((s) => s.secondaryTask?.responseTimeMs),
       susScore: metricStats((s) => s.questionnaire?.sus?.totalScore),
       rawTlxScore: metricStats((s) => s.questionnaire?.rawTlx?.meanScore)
     }

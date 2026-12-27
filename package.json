@@ -1,7 +1,7 @@
 {
   "name": "contextclue",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.1.0",
   "description": "Design and Usability Evaluation of an Interruption-Resilient Interface for Multi-Step Digital Tasks",
   "type": "module",
   "scripts": {

@@ -2,6 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QuestionnaireForm } from '../components/evaluation/QuestionnaireForm.jsx';
 import { LabPage } from '../pages/LabPage.jsx';
+import { PROTOCOL_VERSION } from '../engine/index.js';
 import { saveEvaluationSession } from '../state/storage.js';
 
 describe('Evaluation Lab & Questionnaires', () => {
@@ -22,14 +23,14 @@ describe('Evaluation Lab & Questionnaires', () => {
     const onNavigate = vi.fn();
     const view = render(<LabPage onNavigate={onNavigate} />);
     expect(screen.getByText(/no formal sessions recorded yet/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /export csv \(0\)/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /export formal csv \(0\)/i })).toBeDisabled();
     view.unmount();
 
     saveEvaluationSession({
       sessionId: 'sess_lab_1',
       participantId: 'P01',
       sessionType: 'formal',
-      protocolVersion: '1.1',
+      protocolVersion: PROTOCOL_VERSION,
       counterbalanceOrder: 1,
       trialNumber: 1,
       consentGiven: true,
