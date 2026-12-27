@@ -48,23 +48,29 @@ export function ContextRecoveryPanel({
               Last active field: <strong>{capsule.lastFieldLabel}</strong>
             </p>
           ) : null}
-          <ul className="recovery-steps-list" aria-label="Step summary">
-            {(capsule.completedSteps || []).map((step) => (
-              <li key={step.id} className="recovery-step-done">
-                Step {step.index + 1}: {step.label} (completed)
-              </li>
-            ))}
-            {(capsule.invalidSteps || []).map((step) => (
-              <li key={step.id} className="recovery-step-invalid">
-                Step {step.index + 1}: {step.label} (needs attention)
-              </li>
-            ))}
-            {(capsule.pendingSteps || []).map((step) => (
-              <li key={step.id} className="recovery-step-pending">
-                Step {step.index + 1}: {step.label} (pending)
-              </li>
-            ))}
-          </ul>
+          <details className="recovery-disclosure">
+            <summary className="field-help">
+              Show step status ({(capsule.completedSteps || []).length} completed,{' '}
+              {(capsule.pendingSteps || []).length} pending)
+            </summary>
+            <ul className="recovery-steps-list" aria-label="Step summary">
+              {(capsule.completedSteps || []).map((step) => (
+                <li key={step.id} className="recovery-step-done">
+                  Step {step.index + 1}: {step.label} (completed)
+                </li>
+              ))}
+              {(capsule.invalidSteps || []).map((step) => (
+                <li key={step.id} className="recovery-step-invalid">
+                  Step {step.index + 1}: {step.label} (needs attention)
+                </li>
+              ))}
+              {(capsule.pendingSteps || []).map((step) => (
+                <li key={step.id} className="recovery-step-pending">
+                  Step {step.index + 1}: {step.label} (pending)
+                </li>
+              ))}
+            </ul>
+          </details>
         </section>
 
         <section className="recovery-zone" aria-labelledby="recovery-zone-changed">

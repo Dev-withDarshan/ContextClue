@@ -176,6 +176,8 @@ export function TaskWorkspace({
   onDraftSnapshot = null,
   onCommittedField = null,
   focusRequest = null,
+  checkpointGuard = null,
+  anchoredFieldId = null,
   onTrialCompleted = null,
   hideDiscard = false
 }) {
@@ -404,6 +406,17 @@ export function TaskWorkspace({
         values: draft.values
       });
     }
+
+    // Gentle neutral inline feedback if Pilot/Formal participant commits a valid non-200 quote pre-interruption
+    if (
+      checkpointGuard?.active &&
+      draft.stepIndex === checkpointGuard.stepIndex &&
+      fieldId === checkpointGuard.fieldId &&
+      isValid &&
+      Number(val) !== checkpointGuard.requiredValue
+    ) {
+      setErrors((prev) => ({ ...prev, [fieldId]: checkpointGuard.message }));
+    }
   };
 
   const goToStep = (targetIndex) => {
@@ -451,6 +464,28 @@ export function TaskWorkspace({
       }
       return;
     }
+    // Checkpoint guard: enforce standardized initial quote & prevent Next Step racing past interruption
+    if (checkpointGuard?.active && draft.stepIndex === checkpointGuard.stepIndex) {
+      const cpFieldId = checkpointGuard.fieldId;
+      const cpValue = draft.values[cpFieldId];
+      if (Number(cpValue) !== checkpointGuard.requiredValue) {
+        setErrors((prev) => ({ ...prev, [cpFieldId]: checkpointGuard.message }));
+        document.getElementById(`field-${cpFieldId}`)?.focus();
+        return;
+      }
+      if (typeof onCommittedField === 'function') {
+        const triggered = onCommittedField({
+          stepIndex: draft.stepIndex,
+          fieldId: cpFieldId,
+          value: cpValue,
+          values: draft.values
+        });
+        if (triggered) {
+          return;
+        }
+      }
+    }
+
     setErrors({});
     goToStep(draft.stepIndex + 1);
   };
@@ -687,6 +722,7 @@ export function TaskWorkspace({
                 field={field}
                 value={draft.values[field.id]}
                 error={errors[field.id]}
+                anchored={anchoredFieldId === field.id}
                 onChange={handleFieldChange}
                 onFocus={handleFieldFocus}
                 onBlur={handleFieldBlur}

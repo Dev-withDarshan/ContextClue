@@ -75,3 +75,10 @@
 - User-reported manual acceptance walkthrough completed for Mode A, Mode B, Context Recovery Panel, questionnaires, Evaluation Lab, and browser checks with no issues observed.
 - Demonstration records remain strictly excluded from formal research findings.
 - Public GitHub Pages deployment, repository visibility changes, and license selection remain gated on explicit user approval.
+
+## Research-Grade Enhancement (`v1.1.0` / Protocol `1.2`, 2026-12-27)
+
+See full findings-resolution matrix (`RG-01`–`RG-10`), experimental fairness analysis, and before-and-after recovery comparison in [RESEARCH_ENHANCEMENT_AUDIT.md](./RESEARCH_ENHANCEMENT_AUDIT.md), [PROTOCOL_CHANGELOG.md](./PROTOCOL_CHANGELOG.md), and [EXPERIMENTAL_VALIDITY.md](./EXPERIMENTAL_VALIDITY.md).
+
+- Branch: `feat/research-grade-v1.1` (isolated from `main` / `v1.0.0` at `1d31d83`)
+- All 10 findings (`RG-01`–`RG-10`) resolved; `70/70` tests ×2 consecutive runs passing; `0` ESLint errors/warnings; `0` npm vulnerabilities.

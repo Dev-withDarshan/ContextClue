@@ -4,7 +4,13 @@
  * Capsule, Change-Awareness, Scoring, and CSV Export are scheduled for Milestones 4 & 5.
  */
 
-export { isValidCalendarDate, validateField, validateStep, validateAllSteps } from './validation.js';
+export {
+  isValidCalendarDate,
+  validateFieldWithCode,
+  validateField,
+  validateStep,
+  validateAllSteps
+} from './validation.js';
 export {
   EVENT_CATEGORIES,
   EVENT_TYPES,
@@ -41,6 +47,8 @@ export {
 } from './csvExport.js';
 export {
   PROTOCOL_VERSION,
+  LEGACY_PROTOCOL_VERSION,
+  SUPPORTED_PROTOCOL_VERSIONS,
   RECORD_SCHEMA_VERSION,
   SESSION_TYPES,
   SESSION_STATUSES,

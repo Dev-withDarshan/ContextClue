@@ -1,6 +1,6 @@
 # Participant Briefing & Informed Consent Guide
 
-> **Protocol Version:** `1.1` · **Status:** Ready for pilot/formal evaluation (**no real participant data collected yet**)
+> **Protocol Version:** `1.2` · **Status:** Ready for pilot/formal evaluation (**no real participant data collected yet**)
 
 ## Purpose of the Study
 You are invited to take part in an undergraduate Human-Computer Interaction (`BITE311L`) usability study exploring how people complete and resume short multi-step digital request forms.
@@ -13,7 +13,7 @@ You are invited to take part in an undergraduate Human-Computer Interaction (`BI
 ## Voluntary Participation & Right to Withdraw
 - Participation is **completely voluntary**.
 - There are **no grades, penalties, or course consequences** for declining or stopping early.
-- You may pause, skip the optional coordinator check, or click **End Session / Withdraw** at any time without giving a reason.
+- You may select **"Not sure"** on any coordinator-memo question if uncertain, or click **End Session / Withdraw** at any time without giving a reason.
 
 ## Privacy & Data Handling
 - You will use only an **anonymous code** (e.g., `P01`, `P02`). Do **not** enter your real name, email, phone number, or university roll number anywhere in the application.

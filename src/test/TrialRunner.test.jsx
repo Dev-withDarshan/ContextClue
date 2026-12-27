@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TrialRunner } from '../components/trial/TrialRunner.jsx';
+import { PROTOCOL_VERSION } from '../engine/index.js';
 import { STORAGE_KEYS } from '../state/storage.js';
 
 function advanceToStep3AndCommitUnitCost(unitCost = '200') {
@@ -38,6 +39,11 @@ describe('TrialRunner Mode A vs Mode B interruption & recovery', () => {
     advanceToStep3AndCommitUnitCost('200');
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
 
+    // Protocol 1.2: Formal session requires answering secondary-task items before returning
+    const groups = screen.getAllByRole('group');
+    fireEvent.click(within(groups[0]).getByLabelText('BRF-41'));
+    fireEvent.click(within(groups[1]).getByLabelText('Desk C'));
+
     fireEvent.click(screen.getByRole('button', { name: 'Return to Task' }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(screen.queryByText(/what changed while you were away/i)).not.toBeInTheDocument();
@@ -53,6 +59,11 @@ describe('TrialRunner Mode A vs Mode B interruption & recovery', () => {
 
     advanceToStep3AndCommitUnitCost('200');
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+
+    // Protocol 1.2: Formal session requires answering secondary-task items before returning
+    const groups = screen.getAllByRole('group');
+    fireEvent.click(within(groups[0]).getByLabelText('BRF-41'));
+    fireEvent.click(within(groups[1]).getByLabelText('Desk C'));
 
     fireEvent.click(screen.getByRole('button', { name: 'Return to Task' }));
     const recoveryHeading = screen.getByRole('heading', { name: /summary of where you stopped/i });
@@ -79,7 +90,7 @@ describe('TrialRunner Mode A vs Mode B interruption & recovery', () => {
       STORAGE_KEYS.ACTIVE_SESSION,
       JSON.stringify({
         schemaVersion: 1,
-        protocolVersion: '1.1',
+        protocolVersion: PROTOCOL_VERSION,
         trialId: 'trial_reload_test',
         mode: 'B',
         scenarioId: 'S1',

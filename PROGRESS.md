@@ -2,9 +2,9 @@
 
 ## Current Status
 
-- **Active Phase:** **Released — `v1.0.0` on `main`** (Final Release Approval completed; formal participant study data collection pending)
-- **Application Code:** React 19 + Vite 6 (`base: './'`) + manual GitHub Pages workflow + Protocol `v1.1` + 5 research docs + 9 academic docs (incl. 52-Q&A `VIVA_GUIDE.md`), clean `npm ci`, Vitest 5 (**64/64 passing**, 16 suites), `0` npm vulnerabilities
-- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (`main` released as annotated tag `v1.0.0`; baseline tag `v0.0.1` preserved)
+- **Active Phase:** **Research-Grade `v1.1.0` Release Candidate (`feat/research-grade-v1.1`, Protocol `1.2`)** — awaiting review & merge approval (`v1.0.0` remains released on `main`)
+- **Application Code:** React 19 + Vite 6 (`base: './'`) + Node 24 CI workflow + Protocol `1.2` (legacy `1.1` coexistence) + matched `V1`/`V2` secondary interruption task + `checkpointGuard` + `ExitSessionDialog` + Vitest 5 (**70/70 ×2 passing**, 17 suites), `0` npm vulnerabilities
+- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (`main` at `v1.0.0` / `1d31d83`; `v1.1.0` RC on `feat/research-grade-v1.1`)
 
 ## Phase Tracker
 

@@ -1,8 +1,19 @@
-export function FormField({ field, value, error, onChange, onFocus, onBlur, inputId }) {
+export function FormField({
+  field,
+  value,
+  error,
+  onChange,
+  onFocus,
+  onBlur,
+  inputId,
+  anchored = false,
+  anchorLabel = 'Updated policy field'
+}) {
   const id = inputId || `field-${field.id}`;
   const helpId = field.helpText ? `${id}-help` : null;
+  const anchorId = anchored ? `${id}-anchor` : null;
   const errorId = error ? `${id}-error` : null;
-  const describedBy = [helpId, errorId].filter(Boolean).join(' ') || undefined;
+  const describedBy = [helpId, anchorId, errorId].filter(Boolean).join(' ') || undefined;
 
   const handleFieldFocus = () => {
     if (onFocus) onFocus(field.id);
@@ -48,10 +59,15 @@ export function FormField({ field, value, error, onChange, onFocus, onBlur, inpu
   }
 
   return (
-    <div className="field-group">
+    <div className={`field-group ${anchored ? 'field-recovery-anchor' : ''}`.trim()}>
       <label className="field-label" htmlFor={id}>
         {field.label}
         {field.required ? <span className="required-mark" aria-hidden="true"> *</span> : null}
+        {anchored ? (
+          <span id={anchorId} className="anchor-label">
+            ({anchorLabel})
+          </span>
+        ) : null}
       </label>
 
       {field.type === 'textarea' ? (

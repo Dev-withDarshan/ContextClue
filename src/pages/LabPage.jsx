@@ -11,6 +11,8 @@ import {
 } from 'recharts';
 import {
   buildEvaluationSummary,
+  LEGACY_PROTOCOL_VERSION,
+  PROTOCOL_VERSION,
   serializeEventLogsToJson,
   serializeSessionsToCsv,
   SESSION_TYPES,
@@ -48,13 +50,22 @@ export function LabPage({ onNavigate }) {
   );
 
   const summary = useMemo(
-    () => buildEvaluationSummary(allSessions, filterType),
+    () => buildEvaluationSummary(allSessions, filterType, PROTOCOL_VERSION),
     [allSessions, filterType]
   );
 
+  // Strict protocol isolation: active Evaluation Lab view shows Protocol 1.2 only
   const scopedSessions = useMemo(
-    () => allSessions.filter((s) => s.sessionType === filterType),
+    () =>
+      allSessions.filter(
+        (s) => s.sessionType === filterType && s.protocolVersion === PROTOCOL_VERSION
+      ),
     [allSessions, filterType]
+  );
+
+  const legacySessions = useMemo(
+    () => allSessions.filter((s) => s.protocolVersion === LEGACY_PROTOCOL_VERSION),
+    [allSessions]
   );
 
   const chartData = useMemo(() => {
@@ -98,16 +109,32 @@ export function LabPage({ onNavigate }) {
   };
 
   const handleExportCsv = () => {
-    const csv = serializeSessionsToCsv(allSessions);
-    triggerCsvDownload(csv, `contextclue-sessions-${new Date().toISOString().slice(0, 10)}.csv`);
+    const csv = serializeSessionsToCsv(scopedSessions);
+    triggerCsvDownload(
+      csv,
+      `contextclue-p${PROTOCOL_VERSION}-${filterType}-${new Date().toISOString().slice(0, 10)}.csv`
+    );
   };
 
   const handleExportEvents = () => {
-    const json = serializeEventLogsToJson(allSessions);
+    const json = serializeEventLogsToJson(scopedSessions);
     triggerFileDownload(
       json,
-      `contextclue-events-${new Date().toISOString().slice(0, 10)}.json`,
+      `contextclue-p${PROTOCOL_VERSION}-${filterType}-events-${new Date().toISOString().slice(0, 10)}.json`,
       'application/json'
+    );
+  };
+
+  const handleExportAllBackup = () => {
+    const csv = serializeSessionsToCsv(allSessions);
+    triggerCsvDownload(csv, `contextclue-all-backup-${new Date().toISOString().slice(0, 10)}.csv`);
+  };
+
+  const handleExportLegacyBackup = () => {
+    const csv = serializeSessionsToCsv(legacySessions);
+    triggerCsvDownload(
+      csv,
+      `contextclue-legacy-p${LEGACY_PROTOCOL_VERSION}-backup-${new Date().toISOString().slice(0, 10)}.csv`
     );
   };
 
@@ -139,29 +166,35 @@ export function LabPage({ onNavigate }) {
       <section className="page-header stack-md">
         <div className="panel-header-row">
           <div className="stack-sm">
-            <p className="page-eyebrow">Evaluator View</p>
+            <p className="page-eyebrow">Evaluator View · Protocol v{PROTOCOL_VERSION}</p>
             <h1>Evaluation Lab</h1>
             <p className="page-lead">
-              Comparative analysis of genuine locally recorded sessions. Formal study, pilot, and
-              demonstration records remain strictly separated.
+              Comparative analysis of genuine locally recorded sessions under Protocol v
+              {PROTOCOL_VERSION}. Formal study, pilot, demonstration, and legacy v
+              {LEGACY_PROTOCOL_VERSION} records remain strictly separated.
             </p>
           </div>
 
           <div className="actions-row">
             <Button
               variant="secondary"
-              disabled={allSessions.length === 0}
+              disabled={scopedSessions.length === 0}
               onClick={handleExportCsv}
             >
-              Export CSV ({allSessions.length})
+              Export {filterType} CSV ({scopedSessions.length})
             </Button>
             <Button
               variant="secondary"
-              disabled={allSessions.length === 0}
+              disabled={scopedSessions.length === 0}
               onClick={handleExportEvents}
             >
-              Export Events JSON
+              Export {filterType} Events JSON ({scopedSessions.length})
             </Button>
+            {allSessions.length > scopedSessions.length ? (
+              <Button variant="ghost" onClick={handleExportAllBackup}>
+                Backup All CSV ({allSessions.length})
+              </Button>
+            ) : null}
             {allSessions.length > 0 ? (
               <Button variant="ghost" onClick={() => setConfirmClearAll(true)}>
                 Clear All Local Data
@@ -199,6 +232,17 @@ export function LabPage({ onNavigate }) {
         <NoticeBanner title="Storage notice" tone="warning">
           Saved evaluation records could not be validated ({sessionsState.reason}). No invalid or
           fabricated records are displayed.
+        </NoticeBanner>
+      ) : null}
+
+      {legacySessions.length > 0 ? (
+        <NoticeBanner title={`Legacy Protocol v${LEGACY_PROTOCOL_VERSION} records preserved`}>
+          {legacySessions.length} earlier session record(s) from Protocol v
+          {LEGACY_PROTOCOL_VERSION} are stored safely in this browser and excluded from Protocol v
+          {PROTOCOL_VERSION} comparisons and default exports.{' '}
+          <Button variant="ghost" onClick={handleExportLegacyBackup}>
+            Export Legacy v{LEGACY_PROTOCOL_VERSION} Backup ({legacySessions.length})
+          </Button>
         </NoticeBanner>
       ) : null}
 
@@ -335,6 +379,18 @@ export function LabPage({ onNavigate }) {
                     <td className="mono">{fmtNum(summary.metrics.rawTlxScore.modeA.mean)} ({summary.metrics.rawTlxScore.modeA.n})</td>
                     <td className="mono">{fmtNum(summary.metrics.rawTlxScore.modeB.mean)} ({summary.metrics.rawTlxScore.modeB.n})</td>
                     <td className="mono">{fmtNum(summary.metrics.rawTlxScore.diffBMinusA.mean)}</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Secondary-task accuracy (0–1, secondary)</strong></td>
+                    <td className="mono">{fmtNum(summary.metrics.secondaryTaskAccuracy.modeA.mean)} ({summary.metrics.secondaryTaskAccuracy.modeA.n})</td>
+                    <td className="mono">{fmtNum(summary.metrics.secondaryTaskAccuracy.modeB.mean)} ({summary.metrics.secondaryTaskAccuracy.modeB.n})</td>
+                    <td className="mono">{fmtNum(summary.metrics.secondaryTaskAccuracy.diffBMinusA.mean)}</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Secondary-task time (secondary)</strong></td>
+                    <td className="mono">{fmtMsToSec(summary.metrics.secondaryTaskResponseTimeMs.modeA.mean)} ({summary.metrics.secondaryTaskResponseTimeMs.modeA.n})</td>
+                    <td className="mono">{fmtMsToSec(summary.metrics.secondaryTaskResponseTimeMs.modeB.mean)} ({summary.metrics.secondaryTaskResponseTimeMs.modeB.n})</td>
+                    <td className="mono">{fmtMsToSec(summary.metrics.secondaryTaskResponseTimeMs.diffBMinusA.mean)}</td>
                   </tr>
                 </tbody>
               </table>

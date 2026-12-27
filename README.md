@@ -1,14 +1,14 @@
 # ContextClue
 
 **Design and Usability Evaluation of an Interruption-Resilient Interface for Multi-Step Digital Tasks**  
-Course: `BITE311L` — Human Computer Interaction · Protocol Version: `1.1`
+Course: `BITE311L` — Human Computer Interaction · Software Version: `v1.1.0` (RC) · Protocol Version: `1.2`
 
-> **Status:** Released **`v1.0.0`** on `main` (from approved release candidate `349a539`) — **64/64 automated tests passing (16 suites)**, **0 ESLint errors/warnings**, **0 npm vulnerabilities**, **clean `npm ci`**, and **user-reported manual acceptance walkthrough passed** across Mode A, Mode B, Context Recovery Panel, questionnaires, Evaluation Lab, and browser checks. *Demo records are strictly excluded from formal research findings. No real formal participant study data or usability scores have been collected or fabricated.*
+> **Status:** `v1.1.0` / Protocol `1.2` Release Candidate on `feat/research-grade-v1.1` (base `v1.0.0` preserved on `main`) — **70/70 automated tests passing (17 suites)**, **0 ESLint errors/warnings**, **0 npm vulnerabilities**. *Demo, Pilot, and legacy Protocol `1.1` records remain strictly separated from Protocol `1.2` formal findings. No real formal participant study data has been collected or fabricated.*
 
 ## Key Features
 
 - **Dual Structurally Matched 4-Step Scenarios:** `S1` (Conference Travel Request) and `S2` (Equipment Procurement Request) sharing a single reusable form engine (`TaskWorkspace`), real calendar date validation, and schema-validated local draft persistence.
-- **Controlled Interruption Simulator:** Standardized Step 3 `field_commit` checkpoint (`USD 200` initial quote), focus-trapped scrollable overlay, optional coordinator check identical across modes, and idempotent `unitCap: 220 → 180` mutation.
+- **Controlled Interruption Simulator:** Standardized Step 3 `field_commit` checkpoint (`USD 200` initial quote with neutral inline guidance preventing premature bypass), focus-trapped scrollable overlay, matched 2-variant active coordinator-memo secondary task (`V1` Trial 1, `V2` Trial 2; required response submission in Pilot/Formal, accuracy not required to return), and idempotent `unitCap: 220 → 180` mutation.
 - **Mode A (Fair Conventional Baseline) vs. Mode B (ContextClue):** Mode A preserves all inputs and shows updated constraints without recovery hints. Mode B adds a deeply frozen immutable **Context Capsule**, deterministic **Change-Awareness Engine**, and calm 3-zone **Context Recovery Panel** (*Where You Stopped*, *What Changed*, *Recommended Next Action*).
 - **HCI Evaluation Laboratory:** Enforced 4-order counterbalancing, informed consent & briefing, `Demo` / `Pilot` / `Formal Study` separation, standardized 10-item **SUS** & 6-dimension **Raw NASA-TLX**, matched-subset paired statistics, lazy-loaded **Recharts** visualizations with accessible tables, RFC 4180 formula-safe **CSV export**, and anonymized **event-log JSON export**.
 

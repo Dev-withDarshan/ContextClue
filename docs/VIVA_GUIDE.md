@@ -120,3 +120,29 @@
     That follows the standard NASA-TLX orientation so lower numeric values consistently represent lower perceived workload across all 6 dimensions.
 52. **What testing strategy verifies the application?**
     Automated Vitest + Testing Library regression suites covering pure engines (`capsuleEngine`, `changeEngine`, `trialEngine`, `validation`, `scoring`, `csvExport`, `studyEngine`), storage resilience, modal focus traps, all 4 Mode × Scenario end-to-end combinations, ESLint, Vite production build, and `npm audit` (full + `--omit=dev`).
+
+
+---
+
+## Protocol `1.2` Examiner Viva Addendum (20 Targeted Questions)
+
+1. **What is your interruption paradigm?** — A standardized Step 3 (`unitCost`) `field_commit` checkpoint triggers a ≥10s blocking coordinator-memo micro-task (`V1` for Trial 1, `V2` for Trial 2) with 2 code/location lookup items while `unitCap` updates silently (`220 → 180`).
+2. **Why does the secondary task matter?** — An optional check lets participants wait passively without redirecting attention. Requiring engagement (without requiring correctness) creates a controlled competing cognitive activity across both modes.
+3. **How does your interface differ from ordinary autosave?** — Autosave preserves raw field strings; ContextClue preserves an immutable Context Capsule (step status, last active field, pre-interruption environment) and computes an explicit old-to-new policy diff with a direct recovery cue.
+4. **What information is stored in a Context Capsule?** — `trialId`, `scenarioId`, `scenarioTitle`, `stepIndex`, `currentStepLabel`, `completedSteps`, `invalidSteps`, `pendingSteps`, `formSnapshot`, `lastFieldId`, `lastFieldLabel`, `envSnapshot`, and `capturedAt`, all deeply cloned and frozen.
+5. **Why is the Mode A baseline scientifically fair?** — Both modes share the exact same `TaskWorkspace`, validation, scenarios, interruption duration, secondary task, policy mutation, and live `ConstraintsPanel`; only the recovery cues differ.
+6. **Why does Mode A still have a live `ConstraintsPanel`?** — Removing visible policy limits would artificially sabotage Mode A rather than testing whether explicit interruption-recovery cues help over a realistic conventional form.
+7. **How do you calculate resumption lag?** — Monotonic `performance.now()` delta from `interruption_return` to the first valid, changed, user-initiated `FIELD_COMMIT` on an impacted/required field (`unitCost`, `totalEstimate`, `justification`, `policyAck`) or submission.
+8. **How do you distinguish meaningful progress from navigation?** — `isResumptionStopEvent` requires `category === 'task_progress'`, `isUserInitiated === true`, `isValid === true`, `didChange === true`, and `type === 'field_commit'` on a relevant field (excluding focus jumps, recovery clicks, keystrokes, and unchanged blurs).
+9. **Why are scenarios counterbalanced?** — Four orders (`A/S1→B/S2`, `B/S1→A/S2`, `A/S2→B/S1`, `B/S2→A/S1`) control practice, fatigue, and scenario-order effects across modes.
+10. **Why must the initial unit cost be standardized?** — Starting at `USD 200` ensures every participant crosses the same policy threshold (`220 → 180`) with an identical correction gap (`≥20 USD`).
+11. **How do you prevent premature invalidations?** — `checkpointGuard` displays neutral inline guidance pointing to the synthetic `USD 200` quote and blocks advancing past Step 3 until `200` is committed and the interruption runs, preventing silent post-hoc invalidation.
+12. **What is external cognition?** — Offloading working-memory state (where you stopped, what changed, what to do next) onto an external visual representation so users rely on recognition rather than recall.
+13. **How do your recovery cues bridge the Gulf of Evaluation?** — Zones 1 and 2 show current workflow state, last field, and the explicit `USD 220 → USD 180` change diff so users immediately understand the system state.
+14. **How do they bridge the Gulf of Execution?** — Zone 3 offers a single prominent action button that jumps directly to Step 3 and anchors `#field-unitCost` (without auto-editing the user's answer).
+15. **Why did you choose an inline recovery interface?** — An inline collapsible summary avoids a second blocking modal, preserves awareness of the underlying form, and can be reopened anytime via `Show Recovery Summary`.
+16. **How are SUS and NASA-TLX calculated?** — SUS: 10 items (1–5), odd `v-1`, even `5-v`, sum × `2.5` (`0–100`). Raw NASA-TLX: unweighted mean of 6 dimensions (`0–100`, Performance `0=Perfect` to `100=Failure`).
+17. **How do you preserve experimental integrity?** — Monotonic timing, reload invalidation, protocol versioning (`1.2` isolated from `1.1`), strict schema/score recomputation, duplicate rejection, and formula-safe exports.
+18. **What are the limitations of a small usability study?** — Low statistical power, limited generalizability beyond synthetic administrative forms, no formal proof of population-level superiority, and mild `V1`/`V2` × trial-order pairing.
+19. **What would you do if Mode B does not outperform Mode A?** — Report the genuine null or negative result transparently, inspect `secondaryTask`, error logs, and qualitative feedback, and discuss whether the live `ConstraintsPanel` or task simplicity reduced Mode B's marginal benefit.
+20. **What is your genuine contribution to HCI?** — An integrated, reproducible, open, client-side interruption-recovery research platform combining a Context Capsule, deterministic Change-Awareness Engine, fair baseline, active secondary task, and protocol-isolated Evaluation Lab (not claimed as a world-first invention).

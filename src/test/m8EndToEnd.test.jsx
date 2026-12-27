@@ -36,7 +36,14 @@ function completeScenarioFlow(scenarioId, mode) {
   fireEvent.change(unitInput, { target: { value: '200' } });
   fireEvent.blur(unitInput);
 
-  // Interruption triggers exactly once
+  // Interruption triggers exactly once (answer secondary task items when required)
+  const groups = screen.queryAllByRole('group');
+  if (groups.length >= 2 && screen.queryByRole('button', { name: /Answer \d+ more to return/i })) {
+    const q1 = groups[0].querySelector('input[type="radio"]');
+    const q2 = groups[1].querySelector('input[type="radio"]');
+    if (q1) fireEvent.click(q1);
+    if (q2) fireEvent.click(q2);
+  }
   fireEvent.click(screen.getByRole('button', { name: 'Return to Task' }));
 
   if (mode === 'B') {

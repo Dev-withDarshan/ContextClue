@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SCENARIO_LIST, SCENARIOS } from '../../data/scenarios.js';
+import { selectInterruptionVariant } from '../../data/interruptions.js';
 import {
   appendUniqueEvent,
   applyEnvironmentMutation,
@@ -35,6 +36,7 @@ import {
   writeStoredJson
 } from '../../state/storage.js';
 import { Button } from '../common/Button.jsx';
+import { ExitSessionDialog } from '../common/ExitSessionDialog.jsx';
 import { NoticeBanner } from '../common/NoticeBanner.jsx';
 import { QuestionnaireForm } from '../evaluation/QuestionnaireForm.jsx';
 import { InterruptionOverlay } from '../interruption/InterruptionOverlay.jsx';
@@ -188,6 +190,7 @@ export function TrialRunner({
   }, [initialDemoMode, trial]);
 
   const [focusRequest, setFocusRequest] = useState(null);
+  const [anchoredFieldId, setAnchoredFieldId] = useState(null);
   const [showRecoveryPanel, setShowRecoveryPanel] = useState(() => {
     const r = initialReadRef.current;
     const saved = r.ok ? r.value : null;
@@ -272,7 +275,12 @@ export function TrialRunner({
   }, []);
 
   const existingSessions = loadEvaluationSessions().value || [];
-  const sequenceInfo = getNextRequiredTrial(existingSessions, setupParticipantId, setupSessionType);
+  const sequenceInfo = getNextRequiredTrial(
+    existingSessions,
+    setupParticipantId,
+    setupSessionType,
+    PROTOCOL_VERSION
+  );
   const isStrictOrder = setupSessionType !== SESSION_TYPES.DEMO;
 
   const activeMode = isStrictOrder && sequenceInfo.nextTrial ? sequenceInfo.nextTrial.mode : setupMode;
@@ -308,7 +316,8 @@ export function TrialRunner({
         participantId: pid,
         sessionType: setupSessionType,
         mode: chosenMode,
-        scenarioId: chosenScenarioId
+        scenarioId: chosenScenarioId,
+        protocolVersion: PROTOCOL_VERSION
       })
     ) {
       setSetupError(
@@ -344,7 +353,9 @@ export function TrialRunner({
 
     setShowRecoveryPanel(false);
     setFocusRequest(null);
+    setAnchoredFieldId(null);
     setDemoConflict(false);
+    const assignedVariant = selectInterruptionVariant(trialNumber);
     setTrial({
       trialId,
       participantId: pid,
@@ -362,6 +373,8 @@ export function TrialRunner({
       mutationApplied: false,
       interruptionTriggered: false,
       interruptionCompleted: false,
+      interruptionVariantId: assignedVariant.id,
+      secondaryTask: null,
       checkpointValue: null,
       lookupResponse: '',
       capsule: null,
@@ -449,11 +462,11 @@ export function TrialRunner({
     [trial]
   );
 
-  // RC-001: In Pilot/Formal mode, enforce the standardized USD 200 initial quote before triggering interruption
+  // RC-001 + Phase 3: Enforce standardized USD 200 quote & return true when triggered so Next Step cannot race past
   const handleCommittedField = useCallback(
     ({ stepIndex, fieldId, value }) => {
-      if (!trial || trial.state !== TRIAL_STATES.ACTIVE) return;
-      if (interruptionTriggeredRef.current) return;
+      if (!trial || trial.state !== TRIAL_STATES.ACTIVE) return false;
+      if (interruptionTriggeredRef.current) return true;
 
       const scenario = SCENARIOS[trial.scenarioId];
       const cp = scenario.interruptionCheckpoint;
@@ -467,15 +480,17 @@ export function TrialRunner({
         value !== null
       ) {
         if (!trial.isDemo && Number(value) !== REQUIRED_INITIAL_QUOTE) {
-          return;
+          return false;
         }
         triggerInterruption(fieldId, value);
+        return true;
       }
+      return false;
     },
     [trial, triggerInterruption]
   );
 
-  const handleReturnFromInterruption = useCallback((selectedLookupCode = '') => {
+  const handleReturnFromInterruption = useCallback((selectedLookupCode = '', secondaryResult = null) => {
     const monoNow = getMonotonicMs();
     if (!timingsRef.current.timingInvalidated && timingsRef.current.resumedMonoMs === null) {
       timingsRef.current.resumedMonoMs = monoNow;
@@ -497,10 +512,22 @@ export function TrialRunner({
           fieldId: prev.lastFieldId || 'unitCost'
         });
       }
+      const cleanSecondary = secondaryResult
+        ? {
+            variantId: secondaryResult.variantId,
+            attempted: secondaryResult.attempted,
+            itemsPresented: secondaryResult.itemsPresented,
+            itemsAttempted: secondaryResult.itemsAttempted,
+            itemsCorrect: secondaryResult.itemsCorrect,
+            accuracy: secondaryResult.accuracy,
+            responseTimeMs: secondaryResult.responseTimeMs
+          }
+        : null;
       return {
         ...prev,
         state: transitionTrialState(prev.state, TRIAL_STATES.RETURNED),
         interruptionCompleted: true,
+        secondaryTask: cleanSecondary,
         lookupResponse: selectedLookupCode || '',
         resumedAt: new Date().toISOString(),
         events: appendUniqueEvent(prev.events, retEvt)
@@ -524,6 +551,7 @@ export function TrialRunner({
     setShowRecoveryPanel(false);
     setTrial((prev) => (prev ? { ...prev, recoveryDismissed: true } : prev));
     if (primaryChange) {
+      setAnchoredFieldId(primaryChange.affectedFieldId);
       setFocusRequest({
         requestId: `req_${Date.now()}`,
         stepIndex: primaryChange.affectedStepIndex,
@@ -622,6 +650,7 @@ export function TrialRunner({
       refreshCount: trial.reloadedNotice ? 1 : 0,
       exclusionReason,
       interruptionCompleted: Boolean(trial.interruptionCompleted),
+      secondaryTask: trial.secondaryTask || null,
       lookupResponse: trial.lookupResponse || '',
       startedAt: trial.startedAt,
       interruptedAt: trial.interruptedAt,
@@ -669,12 +698,18 @@ export function TrialRunner({
     const res = saveEvaluationSession(record);
     if (!res.ok) {
       setSaveFailure({ record, reason: res.reason });
+      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
       return;
     }
     setSaveFailure(null);
     clearActiveTrialLocally(
       `Session ${record.participantId} (Mode ${record.mode}, ${record.scenarioId}, status: ${record.status}) saved locally.`
     );
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
   };
 
   // RC-002 + FINAL-01 + FINAL-02: Genuine withdrawal with visible error feedback on ALL failed removal results
@@ -973,41 +1008,15 @@ export function TrialRunner({
     );
   }
 
-  const endSessionDialog = confirmEndOpen ? (
-    <div className="dialog-backdrop" role="presentation">
-      <div
-        className="dialog-panel"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="end-dialog-title"
-        aria-describedby="end-dialog-desc"
-      >
-        <h2 id="end-dialog-title">End this active session?</h2>
-        <p id="end-dialog-desc" className="muted">
-          Choose how you want to exit this session. You may return to continue, record it as
-          abandoned (excluded from primary comparisons), or withdraw completely without saving any
-          record.
-        </p>
-        {cleanupWarning ? (
-          <div className="notice notice-warning" role="alert">
-            <div className="notice-title">Storage removal warning</div>
-            <div>{cleanupWarning}</div>
-          </div>
-        ) : null}
-        <div className="actions-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-          <Button variant="secondary" onClick={() => setConfirmEndOpen(false)}>
-            Return to Session
-          </Button>
-          <Button variant="secondary" onClick={handleEndAsAbandoned}>
-            Record as Abandoned
-          </Button>
-          <Button variant="danger" onClick={handleWithdrawWithoutSaving}>
-            {cleanupWarning ? 'Retry Withdrawal' : 'Withdraw Without Saving'}
-          </Button>
-        </div>
-      </div>
-    </div>
-  ) : null;
+  const endSessionDialog = (
+    <ExitSessionDialog
+      open={confirmEndOpen}
+      cleanupWarning={cleanupWarning}
+      onReturn={() => setConfirmEndOpen(false)}
+      onAbandon={handleEndAsAbandoned}
+      onWithdraw={handleWithdrawWithoutSaving}
+    />
+  );
 
   if (trial.state === TRIAL_STATES.COMPLETED) {
     return (
@@ -1038,6 +1047,17 @@ export function TrialRunner({
 
   const scenario = SCENARIOS[trial.scenarioId];
   const isInterrupted = trial.state === TRIAL_STATES.INTERRUPTED;
+  const activeVariant = selectInterruptionVariant(trial.trialNumber || 1);
+  const checkpointGuard =
+    !trial.isDemo && trial.state === TRIAL_STATES.ACTIVE && !trial.interruptionTriggered
+      ? {
+          active: true,
+          stepIndex: scenario.interruptionCheckpoint.stepIndex,
+          fieldId: scenario.interruptionCheckpoint.afterFieldId,
+          requiredValue: REQUIRED_INITIAL_QUOTE,
+          message: `Please enter the synthetic quoted cost of USD ${REQUIRED_INITIAL_QUOTE} from the scenario notes before continuing.`
+        }
+      : null;
 
   return (
     <div className="stack-lg">
@@ -1057,6 +1077,11 @@ export function TrialRunner({
           ) : null}
         </div>
         <div className="actions-row">
+          {trial.mode === 'B' && trial.state === TRIAL_STATES.RETURNED && !showRecoveryPanel ? (
+            <Button variant="secondary" onClick={() => setShowRecoveryPanel(true)}>
+              Show Recovery Summary
+            </Button>
+          ) : null}
           {trial.isDemo && trial.state === TRIAL_STATES.ACTIVE && !trial.interruptionTriggered ? (
             <Button
               variant="secondary"
@@ -1120,12 +1145,17 @@ export function TrialRunner({
             fromStepIndex: evt.meta?.fromStepIndex
           })}
           focusRequest={focusRequest}
+          checkpointGuard={checkpointGuard}
+          anchoredFieldId={trial.mode === 'B' ? anchoredFieldId : null}
           onTrialCompleted={handleTrialCompleted}
         />
       </div>
 
       <InterruptionOverlay
-        open={isInterrupted && !confirmEndOpen}
+        open={isInterrupted}
+        paused={confirmEndOpen}
+        variant={activeVariant}
+        requireResponses={!trial.isDemo}
         minDurationSec={minInterruptionSec}
         onReturn={handleReturnFromInterruption}
         onRequestWithdraw={() => setConfirmEndOpen(true)}
