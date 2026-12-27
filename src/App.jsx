@@ -3,11 +3,12 @@ import { AppShell } from './components/layout/AppShell.jsx';
 import { HomePage } from './pages/HomePage.jsx';
 import { RunTaskPage } from './pages/RunTaskPage.jsx';
 import { MethodologyPage } from './pages/MethodologyPage.jsx';
+import { VivaDemoPage } from './pages/VivaDemoPage.jsx';
 
 // M5-001: Lazy-load Evaluation Lab (and Recharts) so initial task workspace bundle stays lean
 const LabPage = lazy(() => import('./pages/LabPage.jsx').then((m) => ({ default: m.LabPage })));
 
-const VALID_PATHS = new Set(['/', '/run', '/lab', '/methodology']);
+const VALID_PATHS = new Set(['/', '/run', '/lab', '/methodology', '/viva']);
 
 function readHashPath() {
   const raw = window.location.hash.replace(/^#/, '');
@@ -64,6 +65,9 @@ export function App() {
       break;
     case '/methodology':
       page = <MethodologyPage />;
+      break;
+    case '/viva':
+      page = <VivaDemoPage onNavigate={navigate} />;
       break;
     default:
       page = <HomePage onNavigate={navigate} />;

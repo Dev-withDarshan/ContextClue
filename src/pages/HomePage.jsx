@@ -12,7 +12,10 @@ export function HomePage({ onNavigate }) {
           and lower cognitive effort.
         </p>
         <div className="actions-row">
-          <Button variant="primary" onClick={() => onNavigate('/run')}>
+          <Button variant="primary" onClick={() => onNavigate('/viva')}>
+            Quick Viva Demo
+          </Button>
+          <Button variant="secondary" onClick={() => onNavigate('/run')}>
             Open Task Workspace
           </Button>
           <Button variant="secondary" onClick={() => onNavigate('/lab')}>
