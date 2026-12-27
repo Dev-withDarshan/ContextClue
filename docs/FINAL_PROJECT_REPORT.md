@@ -28,5 +28,19 @@ Strongest alignment is with **Module 3 (Cognitive Aspects)** and **Module 7 (Eva
 - **Visualization & Export:** Lazy-loaded Recharts (`LabPage`) + RFC 4180 CSV with formula-injection protection + anonymized JSON event-log export.
 - **Testing & Quality:** Vitest 5, jsdom 31, Testing Library, ESLint 9 (`0` errors/warnings, `0` npm vulnerabilities).
 
-## 6. Evaluation Status
-Evaluation methodology is finalized under `docs/research/`. **No real participant sessions have been conducted yet.** Results remain pending pilot testing and consented formal data collection.
+## 6. Genuine Iterative Design Evidence (`v1.0.0 → v1.1.0`)
+
+Four concrete engineering and HCI refinements were implemented from real inspection and manual acceptance testing (not fabricated prototypes):
+
+| Iteration | Observed Problem | Design Decision & Fix | Verification Evidence |
+|---|---|---|---|
+| **Mandatory Active Secondary Task (`RG-01`)** | `v1.0.0` used an optional single lookup with the answer cue inside the option label, permitting passive waiting. | Replaced with matched 2-variant coordinator memos (`V1` Trial 1, `V2` Trial 2), 2 items each + `"Not sure"`, required submission in Pilot/Formal without requiring correctness. | `researchGradeV11.test.jsx` (`74/74` suite) + `TEST1` manual acceptance |
+| **Fixed Quote Checkpoint Guidance (`RG-02`)** | Valid `unitCost !== 200` silently skipped the interruption and invalidated the trial only post-hoc. | Added neutral `checkpointGuard` inline guidance pointing to `USD 200` (without leaking `220 → 180`) and blocking Next Step from racing past the interruption. | `researchGradeV11.test.jsx` + `TEST1` manual acceptance |
+| **Withdrawal Dialog CSS Stacking & Focus (`HE-01`)** | During live `v1.1.0` manual testing, clicking `Withdraw / End Session` inside the interruption showed no dialog and blocked `Tab` (`display: grid` overrode `[hidden]` and `.dialog-backdrop` `z-index: 200 < 300`). | Added `[hidden] { display: none !important; }`, raised `.dialog-backdrop` `z-index` to `400`, and deferred `prev.focus()` via `requestAnimationFrame` in `ExitSessionDialog.jsx`. | Commit `c1f5479`, 2 CSS/focus regression tests, manual acceptance PASS |
+| **Questionnaire Submit Feedback (`HE-02`)** | Missing/invalid SUS or TLX items rendered an error only at the top of the long form (off-screen), appearing silent on click. | Moved focused `role="alert"` inline above **Save Questionnaire & Session**, named exact missing SUS item numbers, wrapped `onComplete` in `try/catch`, and scrolled on save. | Commit `8327861`, regression test, manual acceptance PASS |
+
+## 7. Verification vs. Human Evaluation Status
+
+- **Deterministic Engine-Level Simulation (`BOT01`–`BOT12`):** Executed outside the repository (`D:\ContextClue-BotEval-v1.1\`) against frozen `v1.1.0` ES modules: `24/24` synthetic trials, `12` balanced counterbalanced pairs, and `8/8` negative tests passed (exit code `0`). **These scripted inputs verify software correctness and analytics pipelines ONLY — they are NOT human usability results.**
+- **Manual Software Acceptance (`TEST1`):** User completed a synthetic software-testing pair (`A/S1` + `B/S2`) verifying UI, interruption, recovery, persistence, charts, and exports. **Not genuine participant research data.**
+- **Genuine Human Pilot & Formal Study:** **Pending.** Zero real participant responses, consent forms, or statistical findings have been collected or fabricated.
