@@ -2,9 +2,9 @@
 
 ## Current Status
 
-- **Active Phase:** **Research-Grade `v1.1.0` Release Candidate (`feat/research-grade-v1.1`, Protocol `1.2`)** — awaiting review & merge approval (`v1.0.0` remains released on `main`)
-- **Application Code:** React 19 + Vite 6 (`base: './'`) + Node 24 CI workflow + Protocol `1.2` (legacy `1.1` coexistence) + matched `V1`/`V2` secondary interruption task + `checkpointGuard` + `ExitSessionDialog` + Vitest 5 (**70/70 ×2 passing**, 17 suites), `0` npm vulnerabilities
-- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (`main` at `v1.0.0` / `1d31d83`; `v1.1.0` RC on `feat/research-grade-v1.1`)
+- **Active Phase:** **Released — `v1.1.0` / Protocol `1.2` on `main`** (genuine pilot and formal participant evaluation pending)
+- **Application Code:** React 19 + Vite 6 (`base: './'`) + Node 24 CI workflow + Protocol `1.2` (legacy `1.1` coexistence) + matched `V1`/`V2` secondary interruption task + `checkpointGuard` + `ExitSessionDialog` + Vitest 5 (**74/74 passing**, 17 suites), `0` npm vulnerabilities
+- **GitHub Remote:** `https://github.com/Dev-withDarshan/ContextClue` (`main` tagged `v1.1.0`; prior tags `v1.0.0` and `v0.0.1` preserved)
 
 ## Phase Tracker
 

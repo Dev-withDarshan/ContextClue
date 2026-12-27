@@ -1,18 +1,18 @@
 # Test Report
 
-> **Status:** Research-Grade Release Candidate **`v1.1.0`** / Protocol **`1.2`** (`feat/research-grade-v1.1`). Verified via ESLint (`0` errors/warnings), **2 consecutive full Vitest runs (`70/70` across 17 suites each)**, Vite production build (`0` warnings), and full + `--omit=dev` `npm audit` (`0` vulnerabilities). Automated interactive mobile screenshots (`375px`/`390px`) remain `NOT VERIFIED`.
+> **Status:** Released **`v1.1.0`** / Protocol **`1.2`** on `main`. Verified via clean `npm ci`, ESLint (`0` errors/warnings), Vitest (**`74/74` across 17 suites**), Vite production build (`0` warnings), full + `--omit=dev` `npm audit` (`0` vulnerabilities), and **user-reported manual acceptance walkthrough** (synthetic `TEST1` pair — not genuine participant research data).
 
-## Summary (`v1.1.0` RC — `feat/research-grade-v1.1`)
+## Summary (`v1.1.0` — `main`)
 
 | Category | Status | Evidence |
 |---|---|---|
+| Clean `npm ci` | **PASS** | `added 252 packages in 11s`, exit `0` |
 | ESLint (`npm.cmd run lint`) | **PASS** | `0` errors, `0` warnings (exit `0`) |
-| Vitest Run 1 (`npm.cmd test`) | **PASS** | `17` suites, **`70 passed (70)`** (`2.15s`, exit `0`) |
-| Vitest Run 2 (`npm.cmd test`) | **PASS** | `17` suites, **`70 passed (70)`** (`2.09s`, exit `0`) |
-| Production build (`npm.cmd run build`) | **PASS** | `base: './'`, `673` modules (`index-DGWQzwZx.js 329.98 kB` gzip `99.71 kB`, lazy `LabPage-D5Q5Mhnt.js 466.60 kB` gzip `133.86 kB`, `0` warnings) |
+| Vitest (`npm.cmd test` on `main`) | **PASS** | `17` suites, **`74 passed (74)`** (`2.39s`, exit `0`) |
+| Production build (`npm.cmd run build`) | **PASS** | `base: './'`, `673` modules (`index-Cko0tMqf.js 330.94 kB` gzip `99.99 kB`, lazy `LabPage-D_wOdXdB.js 466.60 kB` gzip `133.86 kB`, `0` warnings) |
 | Full & prod-only `npm.cmd audit` | **PASS** | `found 0 vulnerabilities` on both (exit `0`) |
-| Interactive `375px`/`390px` browser checks for `v1.1.0` UI | **NOT VERIFIED** | Unavailable in this environment (manual check pending post-review) |
-| Real participant evaluation | **NOT VERIFIED (Pending)** | Zero real participant records collected or fabricated |
+| Manual acceptance walkthrough (user-reported) | **PASS** | Verified `USD 200` checkpoint, mandatory secondary task, withdrawal dialog & keyboard a11y, response preservation on cancel, questionnaire save/persistence, counterbalanced `A/S1` + `B/S2` (`TEST1`), compact/reopenable Mode B recovery & field focus, paired analytics/charts, scoped CSV/JSON exports, and responsive layout |
+| Genuine pilot & formal participant evaluation | **NOT VERIFIED (Pending)** | Zero real participant records collected or fabricated (`TEST1` is synthetic software testing only) |
 
 *Note: Previous `v1.0.0` baseline verification (`64/64` tests + user-reported manual acceptance) is preserved on `main` and tag `v1.0.0`.*
 

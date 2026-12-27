@@ -1,9 +1,9 @@
 # ContextClue
 
 **Design and Usability Evaluation of an Interruption-Resilient Interface for Multi-Step Digital Tasks**  
-Course: `BITE311L` — Human Computer Interaction · Software Version: `v1.1.0` (RC) · Protocol Version: `1.2`
+Course: `BITE311L` — Human Computer Interaction · Software Version: `v1.1.0` · Protocol Version: `1.2`
 
-> **Status:** `v1.1.0` / Protocol `1.2` Release Candidate on `feat/research-grade-v1.1` (base `v1.0.0` preserved on `main`) — **70/70 automated tests passing (17 suites)**, **0 ESLint errors/warnings**, **0 npm vulnerabilities**. *Demo, Pilot, and legacy Protocol `1.1` records remain strictly separated from Protocol `1.2` formal findings. No real formal participant study data has been collected or fabricated.*
+> **Status:** Released **`v1.1.0`** / Protocol **`1.2`** on `main` (prior release `v1.0.0` preserved) — **74/74 automated tests passing (17 suites)**, **0 ESLint errors/warnings**, **0 npm vulnerabilities**, and **user-reported manual acceptance walkthrough passed** across all Protocol `1.2` workflows (using synthetic `TEST1` software-testing runs only). *Demo, Pilot, and legacy Protocol `1.1` records remain strictly separated from Protocol `1.2` formal findings. Genuine pilot and formal participant evaluation remain pending.*
 
 ## Key Features
 

@@ -4,9 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project intends to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) once releases begin.
 
-## [1.1.0] - 2026-12-27 (Release Candidate on `feat/research-grade-v1.1`)
+## [1.1.0] - 2026-12-27
 
-Research-grade HCI enhancement advancing the experimental protocol from `1.1` to **`1.2`** while preserving non-destructive coexistence with legacy Protocol `1.1` records.
+Merged to `main` from approved branch `feat/research-grade-v1.1` (`8327861`) and tagged `v1.1.0`. Includes all `RG-01`–`RG-10` research-grade enhancements plus two manual-acceptance fixes:
+
+- Fixed `.interruption-backdrop[hidden]` CSS override, `.dialog-backdrop` `z-index` inversion (`200 → 400`), and `requestAnimationFrame` focus restoration in `ExitSessionDialog.jsx`.
+- Moved focused `role="alert"` inline directly above **Save Questionnaire & Session**, named missing SUS item numbers, wrapped `onComplete` in `try/catch`, and scrolled to top on save success/failure.
+- **Verification:** `74/74` automated tests passing across `17` suites, `0` ESLint errors/warnings, `0` npm vulnerabilities, and user-reported manual acceptance walkthrough **PASS** (two synthetic `TEST1` acceptance sessions forming one software-testing pair — **not** genuine participant research data). Genuine pilot and formal studies remain pending.
 
 ### Added / Changed (`RG-01`–`RG-10`)
 

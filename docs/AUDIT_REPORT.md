@@ -76,9 +76,11 @@
 - Demonstration records remain strictly excluded from formal research findings.
 - Public GitHub Pages deployment, repository visibility changes, and license selection remain gated on explicit user approval.
 
-## Research-Grade Enhancement (`v1.1.0` / Protocol `1.2`, 2026-12-27)
+## Research-Grade Enhancement (`v1.1.0` / Protocol `1.2`, 2026-12-27 — Released)
 
 See full findings-resolution matrix (`RG-01`–`RG-10`), experimental fairness analysis, and before-and-after recovery comparison in [RESEARCH_ENHANCEMENT_AUDIT.md](./RESEARCH_ENHANCEMENT_AUDIT.md), [PROTOCOL_CHANGELOG.md](./PROTOCOL_CHANGELOG.md), and [EXPERIMENTAL_VALIDITY.md](./EXPERIMENTAL_VALIDITY.md).
 
-- Branch: `feat/research-grade-v1.1` (isolated from `main` / `v1.0.0` at `1d31d83`)
-- All 10 findings (`RG-01`–`RG-10`) resolved; `70/70` tests ×2 consecutive runs passing; `0` ESLint errors/warnings; `0` npm vulnerabilities.
+- Merged `feat/research-grade-v1.1` (`8327861`) into `main` and tagged annotated release **`v1.1.0`** (`v1.0.0` and `v0.0.1` preserved).
+- All 10 findings (`RG-01`–`RG-10`) plus two manual-acceptance defects (CSS `[hidden]`/`z-index` inversion and inline questionnaire `role="alert"` placement) resolved.
+- Final verification on `main`: `74/74` automated tests passing (`17` suites), `0` ESLint errors/warnings, `0` npm vulnerabilities, and user-reported manual acceptance walkthrough **PASS** (`TEST1` synthetic software-testing pair only).
+- Genuine pilot and formal participant evaluation remain **pending**.
