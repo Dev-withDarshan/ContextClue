@@ -1,11 +1,11 @@
 # Pilot Evaluation Protocol
 
-> **Protocol Version:** `1.1` · **Status:** Pending execution (`n = 2–4` non-study participants; strictly excluded from formal statistics)
+> **Protocol Version:** `1.2` · **Status:** Pending execution (`n = 2–4` non-study participants; strictly excluded from formal statistics)
 
 ## Objectives
 1. Verify that **S1 (Conference Travel Request)** and **S2 (Equipment Procurement Request)** are approximately equivalent in completion time, clarity, and difficulty.
 2. Confirm the standardized `USD 200` initial quote reliably triggers the `field_commit` interruption checkpoint on Step 3 in both scenarios.
-3. Check whether the `10s` minimum interruption duration feels realistic without frustrating participants.
+3. Check whether the `10s` minimum interruption duration and matched `V1`/`V2` coordinator-memo secondary tasks feel balanced, clear, and realistic without frustrating participants.
 4. Catch any confusing wording in form labels, validation errors, SUS, or Raw NASA-TLX items.
 
 ## Procedure

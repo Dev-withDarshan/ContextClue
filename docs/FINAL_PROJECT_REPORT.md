@@ -2,7 +2,7 @@
 
 - **Title:** Design and Usability Evaluation of an Interruption-Resilient Interface for Multi-Step Digital Tasks
 - **Course:** `BITE311L` — Human Computer Interaction (Syllabus Version `1.0`)
-- **Protocol Version:** `1.1`
+- **Software Version:** `v1.1.0` (Release Candidate) · **Protocol Version:** `1.2` (legacy `1.1` preserved separately)
 - **Repository:** `https://github.com/Dev-withDarshan/ContextClue`
 - **Status:** Release Candidate (pending final external audit & real participant data collection)
 
@@ -17,14 +17,14 @@ Established HCI research documents task interruptions (Altmann & Trafton, 2002; 
 1. Immutable **Context Capsule** state capture with zero extra pre-interruption user effort.
 2. Deterministic **Change-Awareness Engine** diffing pre- vs. post-interruption environment snapshots.
 3. Calm 3-zone **Context Recovery Panel** (*Where You Stopped*, *What Changed*, *Recommended Next Action*).
-4. Fair, reproducible **Mode A vs. Mode B Evaluation Lab** under protocol `v1.1`.
+4. Fair, reproducible **Mode A vs. Mode B Evaluation Lab** under protocol `v1.2` (with non-destructive coexistence for legacy `v1.1` records).
 
 ## 4. BITE311L Syllabus Alignment
 Strongest alignment is with **Module 3 (Cognitive Aspects)** and **Module 7 (Evaluation)**, with full CO1–CO5 traceability documented in [HCI_SYLLABUS_MAPPING.md](./HCI_SYLLABUS_MAPPING.md).
 
 ## 5. System Architecture & Technology Stack
 - **Frontend:** React 19, Vite 6 (`base: './'` for static hosting), plain CSS design tokens (WCAG 2.1 AA).
-- **State & Storage:** React Hooks + versioned, schema-validated `localStorage` (`schemaVersion: 1`, `protocolVersion: '1.1'`).
+- **State & Storage:** React Hooks + versioned, schema-validated `localStorage` (`schemaVersion: 1`, `protocolVersion: '1.2'`; legacy `'1.1'` isolated).
 - **Visualization & Export:** Lazy-loaded Recharts (`LabPage`) + RFC 4180 CSV with formula-injection protection + anonymized JSON event-log export.
 - **Testing & Quality:** Vitest 5, jsdom 31, Testing Library, ESLint 9 (`0` errors/warnings, `0` npm vulnerabilities).
 

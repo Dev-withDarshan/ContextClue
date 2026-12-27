@@ -1,17 +1,17 @@
 import { NoticeBanner } from '../components/common/NoticeBanner.jsx';
 
 const COUNTERBALANCE_ORDERS = [
-  { order: 'Order 1', trial1: 'Mode A + S1 (Travel)', trial2: 'Mode B + S2 (Procurement)' },
-  { order: 'Order 2', trial1: 'Mode B + S1 (Travel)', trial2: 'Mode A + S2 (Procurement)' },
-  { order: 'Order 3', trial1: 'Mode A + S2 (Procurement)', trial2: 'Mode B + S1 (Travel)' },
-  { order: 'Order 4', trial1: 'Mode B + S2 (Procurement)', trial2: 'Mode A + S1 (Travel)' }
+  { order: 'Order 1', trial1: 'Mode A + S1 (Travel) · V1', trial2: 'Mode B + S2 (Procurement) · V2' },
+  { order: 'Order 2', trial1: 'Mode B + S1 (Travel) · V1', trial2: 'Mode A + S2 (Procurement) · V2' },
+  { order: 'Order 3', trial1: 'Mode A + S2 (Procurement) · V1', trial2: 'Mode B + S1 (Travel) · V2' },
+  { order: 'Order 4', trial1: 'Mode B + S2 (Procurement) · V1', trial2: 'Mode A + S1 (Travel) · V2' }
 ];
 
 export function MethodologyPage() {
   return (
     <div className="stack-xl">
       <section className="page-header stack-sm">
-        <p className="page-eyebrow">Evaluator View · BITE311L Experimental Protocol</p>
+        <p className="page-eyebrow">Evaluator View · BITE311L Experimental Protocol v1.2</p>
         <h1>Study Methodology &amp; Fairness Rules</h1>
         <p className="page-lead">
           Detailed research protocol for evaluators. Kept separate from the participant task
@@ -24,7 +24,9 @@ export function MethodologyPage() {
         <p className="muted">
           Mode A (Conventional Baseline) retains typed form inputs across interruptions, uses the
           same visual design tokens, accessible policy constraints panel, and validation rules, and
-          experiences the exact same interruption duration, trigger point, and simulated
+          experiences the exact same interruption duration, trigger point, active 2-item
+          coordinator-memo secondary task (<code>V1</code>/<code>V2</code>, required in
+          Pilot/Formal with incorrect and &ldquo;Not sure&rdquo; answers accepted), and simulated
           environment change as Mode B.
         </p>
       </section>
