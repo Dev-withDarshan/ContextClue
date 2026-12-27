@@ -1,78 +1,73 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../App.jsx';
 import { VivaDemoPage } from '../pages/VivaDemoPage.jsx';
 import { STORAGE_KEYS } from '../state/storage.js';
 
-describe('Professor-facing Quick Viva Demo Mode', () => {
+describe('Interactive Quick Viva Demo Mode', () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.location.hash = '#/';
   });
 
-  it('exposes prominent Quick Viva Demo button on HomePage and navigates to #/viva', () => {
+  it('navigates from HomePage Quick Viva Demo button to #/viva', () => {
     render(<App />);
-    const btn = screen.getByRole('button', { name: 'Quick Viva Demo' });
-    expect(btn).toBeInTheDocument();
-    fireEvent.click(btn);
+    fireEvent.click(screen.getByRole('button', { name: 'Quick Viva Demo' }));
     expect(window.location.hash).toBe('#/viva');
-    expect(screen.getByRole('heading', { name: /Quick Viva Demo \(60–90 Seconds\)/i })).toBeInTheDocument();
-    expect(screen.getByText(/Synthetic demonstration data/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Conference Travel Request' })).toBeInTheDocument();
   });
 
-  it('triggers interruption, mutates 220->180, compares Mode A vs B, supports manual fix, logs timeline, resets, and isolates storage', () => {
-    render(<VivaDemoPage onNavigate={() => {}} />);
+  it('validates blank presenter inputs, runs active interruption, compares Mode A vs B, allows manual fix & submit, resets, and isolates storage', () => {
+    render(<VivaDemoPage onNavigate={() => {}} minInterruptionSec={0} />);
 
-    // Pre-interruption state at Step 3
-    expect(screen.getByRole('heading', { name: /Ready at Quoted Cost Checkpoint/i })).toBeInTheDocument();
-    expect(screen.getByText(/USD 220/)).toBeInTheDocument();
+    // Submitting blank fields shows real validation error
+    fireEvent.click(screen.getByRole('button', { name: /Continue & Trigger Interruption/i }));
+    expect(screen.getAllByRole('alert').length).toBeGreaterThanOrEqual(2);
 
-    // Immediate interruption trigger
-    fireEvent.click(screen.getByRole('button', { name: 'Trigger Interruption Now' }));
+    // Presenter enters USD 200 and valid justification
+    fireEvent.change(screen.getByLabelText(/Estimated Lodging Cost per Night/i), {
+      target: { value: '200' }
+    });
+    fireEvent.change(screen.getByLabelText(/Academic \/ Business Justification/i), {
+      target: { value: 'Presenting undergraduate HCI findings at the symposium.' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Continue & Trigger Interruption/i }));
+
+    // Active secondary interruption opens (reusing InterruptionOverlay + V1)
+    const overlay = screen.getByRole('alertdialog');
+    expect(within(overlay).getByRole('heading', { name: 'Brief Coordinator Check' })).toBeInTheDocument();
+    const groups = within(overlay).getAllByRole('group');
+    fireEvent.click(within(groups[0]).getByLabelText('BRF-41'));
+    fireEvent.click(within(groups[1]).getByLabelText('Not sure'));
+    fireEvent.click(within(overlay).getByRole('button', { name: 'Return to Task' }));
+
+    // Equivalent Mode A vs. Mode B comparison appears with updated USD 180 cap
     expect(screen.getByText(/Mode A · Conventional Baseline/i)).toBeInTheDocument();
     expect(screen.getByText(/Mode B · ContextClue/i)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /summary of where you stopped/i })).toBeInTheDocument();
 
-    // Click Mode B recovery cue -> anchors field WITHOUT auto-editing value 200
+    // Clicking Mode B recovery cue focuses & anchors unitCost WITHOUT auto-editing
     fireEvent.click(screen.getByRole('button', { name: /Review Lodging cap per night/i }));
     const modeBInput = document.getElementById('viva-mode-b-unitCost');
     expect(modeBInput).toHaveValue(200);
     expect(screen.getByText(/\(Updated policy field\)/i)).toBeInTheDocument();
 
-    // Reopen summary works
-    expect(screen.getByRole('button', { name: 'Show Recovery Summary' })).toBeInTheDocument();
+    // Trying to submit 200 is blocked by real validation
+    fireEvent.click(screen.getByRole('button', { name: /Review & Submit Synthetic Request/i }));
+    expect(screen.getByText(/Cannot submit yet/i)).toBeInTheDocument();
 
-    // Presenter manually corrects Mode B value to 180 -> validation error clears
+    // Manually correct Mode B to 180 and submit cleanly
     fireEvent.change(modeBInput, { target: { value: '180' } });
-    expect(modeBInput).toHaveValue(180);
-    expect(screen.getByText(/Corrected manually/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Review & Submit Synthetic Request/i }));
+    expect(screen.getByRole('heading', { name: 'Conference Travel Request Submitted' })).toBeInTheDocument();
+    expect(screen.getByText('USD 360')).toBeInTheDocument();
 
-    // Mode A remains preserved at 200 (independent comparison state)
-    expect(document.getElementById('viva-mode-a-unitCost')).toHaveValue(200);
+    // Reset returns cleanly to empty Step 3 entry
+    fireEvent.click(screen.getByRole('button', { name: 'Run Demo Again' }));
+    expect(screen.getByLabelText(/Estimated Lodging Cost per Night/i)).toHaveValue(null);
 
-    // Event timeline displays actual demonstration events
-    const timelineText = screen.getByRole('heading', { name: /Live Demonstration Event Timeline/i }).closest('section').textContent;
-    expect(timelineText).toContain('trial_start');
-    expect(timelineText).toContain('interruption_start');
-    expect(timelineText).toContain('interruption_return');
-    expect(timelineText).toContain('recovery_jump');
-    expect(timelineText).toContain('field_commit');
-
-    // One-click Reset Demo restores clean pre-interruption state
-    fireEvent.click(screen.getByRole('button', { name: 'Reset Demo' }));
-    expect(screen.getByRole('heading', { name: /Ready at Quoted Cost Checkpoint/i })).toBeInTheDocument();
-    expect(screen.getByText(/USD 220/)).toBeInTheDocument();
-
-    // ZERO contamination of research storage keys
+    // Zero localStorage contamination
     expect(window.localStorage.getItem(STORAGE_KEYS.SESSIONS)).toBeNull();
     expect(window.localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION)).toBeNull();
-    expect(window.localStorage.getItem(STORAGE_KEYS.draftForScenario('S1'))).toBeNull();
-    expect(window.localStorage.getItem(STORAGE_KEYS.draftForScenario('S2'))).toBeNull();
-  });
-
-  it('switches cleanly between S1 and S2 synthetic demo scenarios', () => {
-    render(<VivaDemoPage onNavigate={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'S2' }));
-    expect(screen.getByText(/Equipment Procurement Request/i)).toBeInTheDocument();
   });
 });
