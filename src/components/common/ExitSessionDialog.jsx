@@ -64,7 +64,9 @@ export function ExitSessionDialog({
       document.body.style.overflow = prevOverflow;
       const prev = previousFocusRef.current;
       if (prev && typeof prev.focus === 'function') {
-        prev.focus();
+        requestAnimationFrame(() => {
+          prev.focus();
+        });
       }
     };
   }, [open, onReturn]);

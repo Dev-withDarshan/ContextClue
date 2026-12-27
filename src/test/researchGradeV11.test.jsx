@@ -268,4 +268,55 @@ describe('Research-Grade v1.1 / Protocol 1.2 (RG-01 to RG-10)', () => {
     expect(screen.getByRole('button', { name: 'Export formal Events JSON (1)' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Backup All CSV (3)' })).toBeInTheDocument();
   });
+
+  it('RG-05 regression: CSS hides paused interruption backdrop and stacks dialog above interruption', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const globalCss = fs.readFileSync(path.resolve('src/styles/global.css'), 'utf8');
+    const compCss = fs.readFileSync(path.resolve('src/styles/components.css'), 'utf8');
+
+    expect(globalCss).toMatch(/\[hidden\]\s*\{[^}]*display:\s*none\s*!important/i);
+    expect(compCss).toMatch(/\.interruption-backdrop\[hidden\]\s*\{[^}]*display:\s*none/i);
+
+    const dialogZMatch = /\.dialog-backdrop\s*\{[^}]*z-index:\s*(\d+)/s.exec(compCss);
+    const interruptZMatch = /\.interruption-backdrop\s*\{[^}]*z-index:\s*(\d+)/s.exec(compCss);
+    expect(dialogZMatch).not.toBeNull();
+    expect(interruptZMatch).not.toBeNull();
+    expect(Number(dialogZMatch[1])).toBeGreaterThan(Number(interruptZMatch[1]));
+  });
+
+  it('RG-05 regression: Tab/Shift+Tab stays contained inside InterruptionOverlay and ExitSessionDialog without conflict', () => {
+    render(<TrialRunner minInterruptionSec={0} />);
+    fireEvent.click(screen.getByLabelText(/Formal Study/i));
+    fireEvent.click(screen.getByLabelText(/I confirm voluntary informed consent/i));
+    fireEvent.click(screen.getByRole('button', { name: 'Start Session' }));
+
+    advanceToStep3();
+    const unitInput = screen.getByLabelText(/Estimated Lodging Cost per Night/i);
+    fireEvent.change(unitInput, { target: { value: '200' } });
+    fireEvent.blur(unitInput);
+
+    // Open ExitSessionDialog
+    const withdrawTrigger = screen.getByRole('button', { name: 'Withdraw / End Session' });
+    fireEvent.click(withdrawTrigger);
+
+    // Interruption overlay must carry hidden attribute while ExitSessionDialog is visible
+    const hiddenOverlay = document.querySelector('.interruption-backdrop');
+    expect(hiddenOverlay).toHaveAttribute('hidden');
+
+    // Focus trap inside ExitSessionDialog wraps Tab and Shift+Tab cleanly
+    const returnBtn = screen.getByRole('button', { name: 'Return to Session' });
+    const withdrawBtn = screen.getByRole('button', { name: 'Withdraw Without Saving' });
+    expect(returnBtn).toHaveFocus();
+
+    fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
+    expect(withdrawBtn).toHaveFocus();
+
+    fireEvent.keyDown(window, { key: 'Tab' });
+    expect(returnBtn).toHaveFocus();
+
+    // Cancel via Escape releases ExitSessionDialog and reveals interruption overlay again
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(document.querySelector('.interruption-backdrop')).not.toHaveAttribute('hidden');
+  });
 });
