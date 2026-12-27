@@ -319,4 +319,86 @@ describe('Research-Grade v1.1 / Protocol 1.2 (RG-01 to RG-10)', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(document.querySelector('.interruption-backdrop')).not.toHaveAttribute('hidden');
   });
+
+  it('reproduces full Pilot session with "Not sure" secondary response, 10 SUS + 6 TLX, and saves cleanly', () => {
+    render(<TrialRunner minInterruptionSec={0} />);
+    fireEvent.change(screen.getByLabelText(/Anonymous Participant ID/i), { target: { value: 'TEST1' } });
+    fireEvent.click(screen.getByLabelText(/Pilot Study/i));
+    fireEvent.click(screen.getByLabelText(/I confirm voluntary informed consent/i));
+    fireEvent.click(screen.getByRole('button', { name: 'Start Session' }));
+
+    advanceToStep3();
+    const unitInput = screen.getByLabelText(/Estimated Lodging Cost per Night/i);
+    fireEvent.change(unitInput, { target: { value: '200' } });
+    fireEvent.blur(unitInput);
+
+    // Complete mandatory secondary task with 1 valid + 1 "Not sure"
+    const groups = screen.getAllByRole('group');
+    fireEvent.click(within(groups[0]).getByLabelText('BRF-41'));
+    fireEvent.click(within(groups[1]).getByLabelText('Not sure'));
+    fireEvent.click(screen.getByRole('button', { name: 'Return to Task' }));
+
+    // Correct unit cost to comply with updated 180 cap and finish form
+    fireEvent.change(unitInput, { target: { value: '180' } });
+    fireEvent.blur(unitInput);
+    fireEvent.change(screen.getByLabelText(/Total Estimated Trip Cost/i), { target: { value: '360' } });
+    fireEvent.change(screen.getByLabelText(/Academic \/ Business Justification/i), {
+      target: { value: 'Synthetic pilot test justification covering at least twenty characters.' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Next Step' }));
+    fireEvent.click(screen.getByLabelText(/I confirm all entered values/i));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Request' }));
+
+    // Complete all 10 SUS items
+    for (let i = 1; i <= 10; i += 1) {
+      const radios = document.querySelectorAll(`input[name="sus-${i}"]`);
+      expect(radios).toHaveLength(5);
+      fireEvent.click(radios[3]);
+    }
+    // Complete all 6 NASA-TLX dimensions
+    for (const key of ['mental', 'physical', 'temporal', 'performance', 'effort', 'frustration']) {
+      fireEvent.change(document.getElementById(`tlx-${key}`), { target: { value: '25' } });
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: /Save Questionnaire & Session/i }));
+
+    // Should persist cleanly and show saved notice
+    const saved = loadEvaluationSessions();
+    expect(saved.ok).toBe(true);
+    expect(saved.value).toHaveLength(1);
+    expect(saved.value[0].sessionType).toBe('pilot');
+    expect(saved.value[0].status).toBe('completed');
+    expect(saved.value[0].secondaryTask.itemsAttempted).toBe(2);
+    expect(saved.value[0].secondaryTask.itemsCorrect).toBe(1);
+    expect(saved.value[0].secondaryTask.accuracy).toBe(0.5);
+    expect(screen.getByText(/saved locally/i)).toBeInTheDocument();
+  });
+
+  it('shows accessible inline role="alert" near submit button when SUS item is missing or onComplete throws, preserving answers', async () => {
+    const { QuestionnaireForm } = await import('../components/evaluation/QuestionnaireForm.jsx');
+    const onComplete = vi.fn(() => {
+      throw new Error('Unexpected save error');
+    });
+    render(<QuestionnaireForm onComplete={onComplete} />);
+
+    // Answer only SUS 1..9 (miss item 10)
+    for (let i = 1; i <= 9; i += 1) {
+      fireEvent.click(document.querySelectorAll(`input[name="sus-${i}"]`)[3]);
+    }
+    fireEvent.click(screen.getByRole('button', { name: /Save Questionnaire & Session/i }));
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(/missing: 10/i);
+    // Entered SUS 1 answer must still be checked
+    expect(document.querySelectorAll('input[name="sus-1"]')[3]).toBeChecked();
+
+    // Now answer item 10 and all 6 TLX, trigger thrown error in onComplete
+    fireEvent.click(document.querySelectorAll('input[name="sus-10"]')[1]);
+    for (const key of ['mental', 'physical', 'temporal', 'performance', 'effort', 'frustration']) {
+      fireEvent.change(document.getElementById(`tlx-${key}`), { target: { value: '20' } });
+    }
+    fireEvent.click(screen.getByRole('button', { name: /Save Questionnaire & Session/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/Unexpected save error/i);
+    expect(document.getElementById('tlx-mental')).toHaveValue(20);
+  });
 });

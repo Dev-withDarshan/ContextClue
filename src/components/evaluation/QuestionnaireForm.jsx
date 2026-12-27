@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   computeRawTlxScore,
   computeSusScore,
@@ -6,7 +6,6 @@ import {
   SUS_ITEMS
 } from '../../engine/index.js';
 import { Button } from '../common/Button.jsx';
-import { NoticeBanner } from '../common/NoticeBanner.jsx';
 
 const LIKERT_OPTIONS = [
   { value: 1, label: '1 — Strongly disagree' },
@@ -24,6 +23,14 @@ export function QuestionnaireForm({ onComplete, onSkip }) {
   );
   const [comment, setComment] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const submitErrorRef = useRef(null);
+
+  const showError = (msg) => {
+    setErrorMsg(msg);
+    requestAnimationFrame(() => {
+      submitErrorRef.current?.focus();
+    });
+  };
 
   const handleSusChange = (index, val) => {
     setSusResponses((prev) => prev.map((item, idx) => (idx === index ? val : item)));
@@ -40,30 +47,42 @@ export function QuestionnaireForm({ onComplete, onSkip }) {
 
     const susResult = computeSusScore(susResponses);
     if (!susResult.valid) {
-      setErrorMsg('Please answer all 10 System Usability Scale (SUS) items before saving.');
+      const missingItems = susResponses
+        .map((val, idx) => (val === null ? idx + 1 : null))
+        .filter((n) => n !== null);
+      showError(
+        `Please answer all 10 System Usability Scale (SUS) items before saving (missing: ${missingItems.join(', ')}).`
+      );
       return;
     }
 
     const numericDims = {};
     for (const dim of RAW_TLX_DIMENSIONS) {
       if (String(tlxValues[dim.key]).trim() === '') {
-        setErrorMsg(`Please enter a value (0–100) for all 6 NASA-TLX dimensions (missing: ${dim.label}).`);
+        showError(`Please enter a value (0–100) for all 6 NASA-TLX dimensions (missing: ${dim.label}).`);
         return;
       }
       numericDims[dim.key] = Number(tlxValues[dim.key]);
     }
     const tlxResult = computeRawTlxScore(numericDims);
     if (!tlxResult.valid) {
-      setErrorMsg('Each NASA-TLX dimension must be a number between 0 and 100.');
+      showError('Each NASA-TLX dimension must be a number between 0 and 100.');
       return;
     }
 
-    onComplete({
-      status: 'completed',
-      sus: { responses: susResponses, totalScore: susResult.totalScore },
-      rawTlx: { dimensions: numericDims, meanScore: tlxResult.meanScore },
-      comment: comment.trim()
-    });
+    try {
+      setErrorMsg('');
+      onComplete({
+        status: 'completed',
+        sus: { responses: susResponses, totalScore: susResult.totalScore },
+        rawTlx: { dimensions: numericDims, meanScore: tlxResult.meanScore },
+        comment: comment.trim()
+      });
+    } catch (err) {
+      showError(
+        `Could not save questionnaire (${err?.message || 'unexpected error'}). Your responses are still preserved — please retry.`
+      );
+    }
   };
 
   return (
@@ -76,12 +95,6 @@ export function QuestionnaireForm({ onComplete, onSkip }) {
           answers are pre-filled.
         </p>
       </div>
-
-      {errorMsg ? (
-        <NoticeBanner title="Incomplete responses" tone="warning">
-          {errorMsg}
-        </NoticeBanner>
-      ) : null}
 
       <section className="stack-md" aria-labelledby="sus-heading">
         <h3 id="sus-heading">System Usability Scale (SUS, 1–5)</h3>
@@ -159,6 +172,18 @@ export function QuestionnaireForm({ onComplete, onSkip }) {
           onChange={(e) => setComment(e.target.value)}
         />
       </div>
+
+      {errorMsg ? (
+        <div
+          ref={submitErrorRef}
+          tabIndex={-1}
+          className="notice notice-warning"
+          role="alert"
+        >
+          <div className="notice-title">Cannot save yet</div>
+          <div>{errorMsg}</div>
+        </div>
+      ) : null}
 
       <div className="form-footer">
         <Button type="submit" variant="primary">

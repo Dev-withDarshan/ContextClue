@@ -698,12 +698,18 @@ export function TrialRunner({
     const res = saveEvaluationSession(record);
     if (!res.ok) {
       setSaveFailure({ record, reason: res.reason });
+      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
       return;
     }
     setSaveFailure(null);
     clearActiveTrialLocally(
       `Session ${record.participantId} (Mode ${record.mode}, ${record.scenarioId}, status: ${record.status}) saved locally.`
     );
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
   };
 
   // RC-002 + FINAL-01 + FINAL-02: Genuine withdrawal with visible error feedback on ALL failed removal results
